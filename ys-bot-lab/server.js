@@ -14,6 +14,8 @@ const WORKSPACES = path.join(DATA_HOME, '.workspaces');
 const SETTINGS_FILE = path.join(DATA_HOME, 'settings.json');
 const ENV_FILE = path.join(DATA_HOME, '.env');
 const EXTERNAL_WORKSPACES_FILE = path.join(DATA_HOME, 'external-workspaces.json');
+const ACCOUNT_FILE = path.join(DATA_HOME, '.ys-bot-lab-account.json');
+const ACCOUNT_API = (process.env.YS_LAB_ACCOUNT_API || 'https://ys-bot.vercel.app/api/ys-lab').replace(/\/+$/, '');
 const PORT = Math.max(1024, Math.min(65535, Number(process.env.PORT) || 3210));
 const FFMPEG_PATH = process.resourcesPath && process.resourcesPath !== process.cwd()
     ? (process.env.YS_BOT_LAB_PACKAGED === '1' ? path.join(process.resourcesPath, 'bin', 'ffmpeg.exe') : path.join(ROOT, 'node_modules', 'ffmpeg-static', 'ffmpeg.exe'))
@@ -26,6 +28,7 @@ const SESSION_KEY = crypto.randomBytes(32).toString('hex');
 const pendingCommands = new Map();
 const terminalRuns = new Map();
 const terminalCwds = new Map();
+const pendingAccountAuth = new Map();
 const MAX_BODY = 3 * 1024 * 1024;
 const EXCLUDED = new Set(['.env', '.git', 'node_modules', '.workspaces']);
 function isExcluded(name) {
@@ -186,6 +189,63 @@ function readBody(request) {
     });
 }
 
+function readAccountSession() {
+    try {
+        const value = JSON.parse(fs.readFileSync(ACCOUNT_FILE, 'utf8'));
+        if (typeof value.token !== 'string' || !value.token || typeof value.account?.id !== 'string') return null;
+        return value;
+    } catch { return null; }
+}
+
+function writeAccountSession(value) {
+    const temporary = `${ACCOUNT_FILE}.tmp`;
+    fs.writeFileSync(temporary, JSON.stringify(value), { mode: 0o600 });
+    fs.renameSync(temporary, ACCOUNT_FILE);
+}
+
+async function accountApi(url, options = {}, timeout = 20000) {
+    const response = await fetch(`${ACCOUNT_API}${url}`, { ...options, signal: AbortSignal.timeout(timeout), headers: { ...(options.headers || {}), ...(options.body ? { 'content-type': 'application/json' } : {}) } });
+    const result = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(result.error || `YS-BOT account service returned HTTP ${response.status}.`);
+    return result;
+}
+
+const SYNC_TEXT_EXTENSIONS = new Set(['.js','.mjs','.cjs','.ts','.tsx','.jsx','.html','.css','.json','.md','.txt','.yml','.yaml','.xml','.svg','.py','.sh','.bat','.ps1','.sql','.c','.h','.cpp','.hpp','.java','.go','.rs','.toml','.ini','.properties','.example']);
+const SYNC_DOTFILES = new Set(['.gitignore','.dockerignore']);
+const SYNC_SECRET_NAME = /(^|\/)(\.env(?:\..*)?|.*(?:secret|credential|token|private[-_]?key).*)$/i;
+const SYNC_SECRET_CONTENT = /(?:\b(?:DISCORD|BOT|CLIENT|OPENAI|GEMINI|GOOGLE|GITHUB)[A-Z0-9_]*(?:TOKEN|SECRET|API[_-]?KEY)\b\s*["']?\s*[:=]\s*["']?[^\s"',}]{8,}|["'](?:access_token|refresh_token|client_secret|apiKey|privateKey)["']\s*:\s*["'][^"']{8,}|\bmfa\.[A-Za-z0-9_-]{40,}|\b[A-Za-z0-9_-]{24,}\.[A-Za-z0-9_-]{6,}\.[A-Za-z0-9_-]{20,}|\bAIza[0-9A-Za-z_-]{30,}|\bsk-[A-Za-z0-9_-]{20,}|\bgh[pousr]_[A-Za-z0-9]{30,})/i;
+const SYNC_GENERIC_SECRET = /["'](?:token|secret|password|api_key|api-key)["']\s*:\s*["'][^"']{12,}|(?:^|\n)\s*(?:TOKEN|SECRET|PASSWORD|API_KEY|ACCESS_TOKEN|CLIENT_SECRET)\s*=\s*["']?[A-Za-z0-9_.\/+\-]{12,}/i;
+const SYNC_MEDIA_NAME = /\.(?:mp4|m4v|mov|mkv|webm|avi|mp3|m4a|wav|aac|ogg|flac|png|jpe?g|webp|gif|zip|7z|rar|exe|dll|bin|pdf|db|sqlite)$/i;
+
+function collectSyncFiles(rootDirectory) {
+    const files = []; let total = 0; let skipped = 0;
+    const walk = (directory, relative = '') => {
+        for (const entry of fs.readdirSync(directory, { withFileTypes: true })) {
+            const rel = relative ? `${relative}/${entry.name}` : entry.name;
+            if (entry.isSymbolicLink?.() || isExcluded(entry.name) || SYNC_SECRET_NAME.test(rel) || SYNC_MEDIA_NAME.test(rel)) { skipped++; continue; }
+            if (entry.isDirectory()) { walk(path.join(directory, entry.name), rel); continue; }
+            if (!entry.isFile() || (!SYNC_TEXT_EXTENSIONS.has(path.extname(entry.name).toLowerCase()) && !SYNC_DOTFILES.has(entry.name.toLowerCase()))) { skipped++; continue; }
+            const absolute = path.join(directory, entry.name); const stat = fs.statSync(absolute);
+            if (stat.size > 250_000 || files.length >= 500 || total + stat.size > 1_600_000) { skipped++; continue; }
+            const content = fs.readFileSync(absolute, 'utf8');
+            if (content.includes('\0')) { skipped++; continue; }
+            if (SYNC_SECRET_CONTENT.test(content) || SYNC_GENERIC_SECRET.test(content)) { skipped++; continue; }
+            files.push({ path: rel.replace(/\\/g, '/'), content }); total += stat.size;
+        }
+    };
+    walk(rootDirectory);
+    return { files, skipped, bytes: total };
+}
+
+function validSyncRelativePath(value) {
+    if (typeof value !== 'string' || !value || value.includes('\0')) return false;
+    const relative = value.replace(/\\/g, '/').replace(/^\/+/, '');
+    const parts = relative.split('/').filter(Boolean);
+    return parts.length > 0 && !parts.some(part => part === '.' || part === '..' || isExcluded(part))
+        && !SYNC_SECRET_NAME.test(relative) && !SYNC_MEDIA_NAME.test(relative)
+        && (SYNC_TEXT_EXTENSIONS.has(path.posix.extname(relative).toLowerCase()) || SYNC_DOTFILES.has(path.posix.basename(relative).toLowerCase()));
+}
+
 function checkLocalRequest(request, response) {
     const remote = request.socket.remoteAddress || '';
     const local = remote === '127.0.0.1' || remote === '::1' || remote === '::ffff:127.0.0.1';
@@ -199,7 +259,8 @@ function checkLocalRequest(request, response) {
     if (origin) {
         try {
             const parsed = new URL(origin);
-            if (!['localhost', '127.0.0.1', '[::1]'].includes(parsed.hostname) || parsed.port !== String(PORT)) throw new Error('origin');
+            const oauthCallback = request.method === 'GET' && new URL(request.url, `http://${request.headers.host}`).pathname === '/api/ys-account/callback';
+            if (!oauthCallback && (!['localhost', '127.0.0.1', '[::1]'].includes(parsed.hostname) || parsed.port !== String(PORT))) throw new Error('origin');
         } catch {
             sendJson(response, 403, { error: 'تم رفض الطلب من مصدر غير محلي.' });
             return false;
@@ -637,6 +698,100 @@ async function route(request, response) {
     if (!checkLocalRequest(request, response)) return;
 
     const settings = loadSettings();
+    if (request.method === 'GET' && url.pathname === '/api/ys-account/providers') {
+        try { return sendJson(response, 200, await accountApi('/auth/providers', {}, 7000)); }
+        catch { return sendJson(response, 200, { providers: { discord: false, google: false, github: false }, serviceUnavailable: true }); }
+    }
+    if (request.method === 'GET' && url.pathname === '/api/ys-account/callback') {
+        const state = String(url.searchParams.get('state') || ''); const code = String(url.searchParams.get('code') || '');
+        const pending = pendingAccountAuth.get(state);
+        if (!pending || pending.expiresAt < Date.now() || !code) {
+            pendingAccountAuth.delete(state);
+            response.writeHead(400, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' });
+            response.end('<!doctype html><meta charset="utf-8"><title>YS Bot Lab</title><main style="font:16px system-ui;max-width:520px;margin:12vh auto;padding:24px;color:#e8eef1;background:#10171d;border-radius:14px"><h2>تعذر إكمال تسجيل الدخول</h2><p>ارجع إلى YS Bot Lab وحاول مرة أخرى.</p></main>');
+            return;
+        }
+        try {
+            const result = await accountApi('/oauth/exchange', { method: 'POST', body: JSON.stringify({ code, verifier: pending.verifier }) });
+            const profile = await accountApi('/auth/me', { headers: { authorization: `Bearer ${result.token}` } });
+            writeAccountSession({ token: result.token, account: profile.account, identities: profile.identities, expiresAt: result.expiresAt });
+            pendingAccountAuth.delete(state);
+            response.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' });
+            response.end('<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>YS Bot Lab</title><main style="font:16px system-ui;max-width:520px;margin:12vh auto;padding:24px;color:#e8eef1;background:#10171d;border:1px solid #26343e;border-radius:14px"><h2>تم تسجيل الدخول</h2><p>ارجع إلى تطبيق YS Bot Lab. تم ربط الحساب بأمان.</p></main>');
+        } catch (error) {
+            pendingAccountAuth.delete(state);
+            response.writeHead(502, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' });
+            response.end(`<meta charset="utf-8"><title>YS Bot Lab</title><p style="font:16px system-ui;color:#efb0b0">${String(error.message).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]))}</p>`);
+        }
+        return;
+    }
+    if (request.method === 'GET' && url.pathname === '/api/ys-account/status') {
+        const session = readAccountSession();
+        if (!session) return sendJson(response, 200, { signedIn: false });
+        if (Date.parse(session.expiresAt) <= Date.now()) { try { fs.unlinkSync(ACCOUNT_FILE); } catch {} return sendJson(response, 200, { signedIn: false, expired: true }); }
+        return sendJson(response, 200, { signedIn: true, account: session.account, identities: session.identities || [], expiresAt: session.expiresAt });
+    }
+    if (request.method === 'POST' && url.pathname === '/api/ys-account/start') {
+        const body = await readBody(request); const provider = String(body.provider || '').toLowerCase();
+        if (!['discord', 'google', 'github'].includes(provider)) return sendJson(response, 400, { error: 'مزود تسجيل الدخول غير معروف.' });
+        try {
+            const verifier = crypto.randomBytes(48).toString('base64url');
+            const challenge = crypto.createHash('sha256').update(verifier).digest('base64url');
+            const returnUrl = `http://127.0.0.1:${PORT}/api/ys-account/callback`;
+            const query = new URLSearchParams({ return_url: returnUrl, challenge });
+            const result = await accountApi(`/oauth/${provider}/start?${query}`);
+            pendingAccountAuth.set(result.state, { verifier, provider, expiresAt: Date.now() + 10 * 60 * 1000 });
+            return sendJson(response, 200, { url: result.url });
+        } catch (error) { return sendJson(response, 503, { error: error.message || 'تعذر بدء تسجيل الدخول.' }); }
+    }
+    if (request.method === 'POST' && url.pathname === '/api/ys-account/sign-out') {
+        const session = readAccountSession();
+        if (session) { try { await accountApi('/auth/session', { method: 'DELETE', headers: { authorization: `Bearer ${session.token}` } }); } catch {} }
+        try { fs.unlinkSync(ACCOUNT_FILE); } catch {}
+        return sendJson(response, 200, { signedOut: true });
+    }
+    if (request.method === 'GET' && url.pathname === '/api/ys-account/sync/list') {
+        const session = readAccountSession();
+        if (!session) return sendJson(response, 401, { error: 'سجّل الدخول لحساب YS-BOT أولًا.' });
+        try { return sendJson(response, 200, await accountApi('/sync', { headers: { authorization: `Bearer ${session.token}` } })); }
+        catch (error) { return sendJson(response, 503, { error: error.message || 'تعذر تحميل النسخ السحابية.' }); }
+    }
+    if (request.method === 'POST' && url.pathname === '/api/ys-account/sync') {
+        const body = await readBody(request); const session = readAccountSession();
+        if (!session) return sendJson(response, 401, { error: 'سجّل الدخول لحساب YS-BOT أولًا.' });
+        const projectId = String(body.workspace || '');
+        if (!/^[\p{L}\p{N}][\p{L}\p{N}-]{0,39}$/u.test(projectId)) return sendJson(response, 400, { error: 'المشروع المحدد غير صالح.' });
+        try {
+            const tokenHeaders = { authorization: `Bearer ${session.token}` };
+            if (body.direction === 'download') {
+                const cloudProjectId = String(body.cloudProjectId || projectId);
+                if (!/^[\p{L}\p{N}][\p{L}\p{N}-]{0,39}$/u.test(cloudProjectId)) return sendJson(response, 400, { error: 'معرّف النسخة السحابية غير صالح.' });
+                const result = await accountApi(`/sync/${encodeURIComponent(cloudProjectId)}`, { headers: tokenHeaders });
+                if (!result.snapshot) return sendJson(response, 404, { error: 'ما في نسخة سحابية لهذا المشروع بعد.' });
+                const root = getWorkspace(projectId); let restored = 0;
+                for (const file of result.snapshot.files || []) {
+                    if (!validSyncRelativePath(file.path) || typeof file.content !== 'string' || file.content.length > 250_000 || SYNC_SECRET_CONTENT.test(file.content) || SYNC_GENERIC_SECRET.test(file.content)) continue;
+                    const destination = safePath(root, file.path); fs.mkdirSync(path.dirname(destination), { recursive: true });
+                    fs.writeFileSync(destination, file.content, 'utf8'); restored++;
+                }
+                return sendJson(response, 200, { restored, skipped: Math.max(0, (result.snapshot.files || []).length - restored), chats: result.snapshot.chats || [], updatedAt: result.updated_at });
+            }
+            if (body.direction === 'delete') {
+                const cloudProjectId = String(body.cloudProjectId || projectId);
+                if (!/^[\p{L}\p{N}][\p{L}\p{N}-]{0,39}$/u.test(cloudProjectId)) return sendJson(response, 400, { error: 'معرّف النسخة السحابية غير صالح.' });
+                const result = await accountApi(`/sync/${encodeURIComponent(cloudProjectId)}`, { method: 'DELETE', headers: tokenHeaders });
+                return sendJson(response, 200, result);
+            }
+            if (body.direction !== 'upload') return sendJson(response, 400, { error: 'اختر رفع نسخة أو استرجاع نسخة.' });
+            const root = getWorkspace(projectId); const collected = collectSyncFiles(root);
+            const chats = Array.isArray(body.chats) ? body.chats.filter(item => item && item.workspace === projectId).slice(0, 100) : [];
+            const result = await accountApi(`/sync/${encodeURIComponent(projectId)}`, {
+                method: 'PUT', headers: tokenHeaders,
+                body: JSON.stringify({ projectName: String(body.projectName || projectId).slice(0, 80), snapshot: { files: collected.files, chats } })
+            });
+            return sendJson(response, 200, { ...result, skipped: collected.skipped, bytes: collected.bytes });
+        } catch (error) { return sendJson(response, 503, { error: error.message || 'تعذرت مزامنة المشروع.' }); }
+    }
     if (request.method === 'GET' && url.pathname === '/api/bootstrap') {
         return sendJson(response, 200, { csrf: SESSION_KEY, workspaces: listWorkspaces(), settings: { baseUrl: settings.baseUrl, model: settings.model, hasKey: settings.hasKey, hasVideoKey: settings.hasVideoKey } });
     }

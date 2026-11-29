@@ -14,6 +14,7 @@ const { getGuildSettings, saveGuildSettings, validateExtraSettings, EXTRA_DEFAUL
 const { normalizePlan, getLockedSettings, applyPlanSettings, mergePlanSettings } = require('./services/subscription-plans');
 
 const { recordServerActivity, getServerActivity } = require('./services/server-activity');
+const ysLabAccountRoutes = require('./services/ys-lab-account');
 const { createAllocationLink, getAllocationLink, consumeAllocationLink } = require('./services/allocation-link');
 
 const app = express();
@@ -69,6 +70,7 @@ app.use((req, res, next) => {
     return servePublicFile(req, res, next);
 });
 app.use(express.json({ limit: '3mb' }));
+app.use('/api/ys-lab', ysLabAccountRoutes);
 
 app.get('/', (req, res) => {
     res.sendFile(path.join(__dirname, 'index.html'));
