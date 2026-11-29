@@ -1,7 +1,7 @@
 {
   "name": "ys-bot-lab",
   "productName": "YS Bot Lab",
-  "version": "1.0.9",
+  "version": "1.1.0",
   "private": true,
   "author": "YS-Bot",
   "description": "Local AI coding workspace for Discord bots and general projects",
@@ -41,7 +41,7 @@
       "package.json"
     ],
     "directories": {
-      "output": "dist-v109"
+      "output": "dist-v110"
     },
     "win": {
       "icon": "assets/ys-bot-lab.ico",
