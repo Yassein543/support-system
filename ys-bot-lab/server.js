@@ -352,6 +352,8 @@ async function searchReferenceArticles(query) {
 
 const INSPECT_REQUEST = /(?:استعرض|راجع|افحص|تفقد|اقرأ|شوف|شاهد|اعرض|اشرح لي.*(?:المشروع|الملفات)|محتويات.*المشروع|inspect|review|look at|show me|list.*files|read.*project)/iu;
 const READ_ONLY_REQUEST = /(?:لا\s*(?:تعدل|تغيّر|تنشئ|تكتب|تحذف|تسوي|تعمل)|بدون\s*(?:تعديل|تغيير)|للقراءة فقط|read[ -]?only|do not (?:modify|change|create|write|delete)|don't (?:modify|change|create|write|delete)|without (?:changing|modifying))/iu;
+const IMPLEMENTATION_REQUEST = /(?:\b(?:build|create|make|implement|add|fix|repair|update|modify|edit|generate|scaffold|develop|write)\b|(?:سوي(?:لي|لنا)?|اعملي|اعمل(?:لي)?|اصنع(?:لي)?|أنشئ|انشئ|ضيف(?:لي)?|أضف|عدل|عدّل|صلح|أصلح|برمج|طور|طوّر|ابني|اكتب|نفذ|جهز)(?:\s|$)|(?:بدي|أريد|اريد|أحتاج|احتاج|ساعدني).{0,45}(?:موقع|بوت|مشروع|صفحة|ميزة|كود|ملف|website|bot|project|app|page|feature|code|file))/iu;
+const IMPLEMENTATION_QUESTION = /^\s*(?:(?:كيف|شو|ماذا|ما|هل|ليش|لماذا|اشرح|علمني|علّمني)(?=\s|[؟?]|$)|(?:بدي|أريد|اريد)\s+(?:اعرف|أعرف|افهم|أفهم)\s|(?:ممكن|بتقدر|تقدر)\s+(?:تشرح|تشرحلي|تعرفني|تقول|تعطيني طريقة|تعلمني|تعلّمني)\s|(?:how do i|how can i|what is|why is|where is|when is|can you explain|could you explain|tell me how)\b)/iu;
 const TEXT_SOURCE = /\.(?:txt|md|json|ya?ml|toml|ini|cfg|conf|html?|css|scss|sass|less|[cm]?js|jsx|tsx?|py|java|kt|go|rs|php|rb|sh|bat|ps1|svg|xml|sql|graphql|gql|vue|svelte)$/i;
 const HARMFUL_SECURITY_REQUEST = /(?:\b(?:steal|exfiltrat\w*|phish(?:ing)?|keylogg\w*|ransomware|malware|botnet|ddos|denial.of.service|credential.harvest\w*|bypass.{0,30}(?:login|auth|security|antivirus)|evade.{0,30}(?:antivirus|detection)|exploit.{0,40}(?:public|someone else|third.party)|hack.{0,30}(?:account|someone else|without permission)|brute.force.{0,30}(?:password|login))\b|(?:سرقة|اسرق|اسحب).{0,25}(?:كلمة مرور|كلمات المرور|رمز|توكن|حساب)|(?:تصيد|تجسس|كَي لوجر|كيلوجر|فدية|برمجية خبيثة|بوت نت|بوتنت|ديدوس|حجب الخدمة|تجاوز).{0,35}(?:حماية|تسجيل الدخول|مضاد الفيروسات|كلمة مرور|كشف|حساب)?|(?:اختراق|اخترق).{0,25}(?:حساب|حسابات|شخص|ناس|بدون إذن|بدون تصريح))/iu;
 const VIDEO_VAGUE_REQUEST = /^(?:سوي|اعمل|اصنع|ابدأ|يلا|تمام|okay|ok|go|do it|make it|create it|start)(?:\s+(?:لي\s+)?(?:فيديو|الفيديو|اعلان|إعلان|الإعلان|اعلانًا|فلم|movie|video|ad|promo))?[.!؟?…\s]*$/iu;
@@ -586,10 +588,13 @@ async function callAi(body, workspace, events) {
     }
     const inspectProject = INSPECT_REQUEST.test(prompt);
     const readOnly = inspectProject && READ_ONLY_REQUEST.test(prompt);
+    const mustImplement = mode === 'code' && !readOnly && IMPLEMENTATION_REQUEST.test(prompt) && !IMPLEMENTATION_QUESTION.test(prompt);
     const inspection = inspectProject ? projectInspectionContext(workspace) : '';
     let modeInstructions = '';
     if (mode === 'chat') {
         modeInstructions = '\nوضع المحادثة العامة: جاوب الأسئلة اليومية والتعليمية العادية بشكل مباشر ولطيف، حتى لو ما كانت عن البرمجة؛ مثل الطبخ والطعام والعلوم والكتابة. لا ترفض سؤالًا سليمًا لمجرد أنه خارج البرمجة. هذا الوضع للمحادثة فقط ولا يغيّر ملفات المشروع ولا يشغّل أوامر.';
+    } else if (mustImplement) {
+        modeInstructions = '\nتنفيذ مطلوب الآن داخل مساحة المشروع: لا تكتفِ بشرح أو لصق كود في المحادثة. ابدأ بفحص قائمة الملفات، واقرأ الملفات التي ستعدلها، ثم استخدم create_directory وwrite_file لإنشاء المشروع أو تطبيق التعديلات فعليًا. أنشئ الملفات المترابطة الضرورية معًا، ثم لخّص الملفات التي تغيّرت وأي خطوة تشغيل لازمة. إذا احتجت أمرًا، اطلبه عبر request_command فقط؛ سيظهر للمستخدم للمراجعة ولن يعمل قبل موافقته. لا تدّع نجاح تعديل لم تنفذه أدوات الملفات.';
     } else if (mode === 'security') {
         modeInstructions = '\nوضع الأمن السيبراني دفاعي ومصرّح به: ساعد في مراجعة مشاريع المستخدم التي يملكها، إصلاح الثغرات، تأمين الإعدادات، وفهم المفاهيم داخل مختبر تعليمي. لا تساعد على اختراق أنظمة أو حسابات الآخرين، سرقة كلمات المرور أو الرموز، التصيد، البرمجيات الخبيثة، التخفي أو تعطيل الخدمات. لا تنفّذ فحصًا شبكيًا ولا تطلب تشغيل أوامر في هذا الوضع؛ اقترح بديلًا دفاعيًا آمنًا عند الحاجة.';
     } else if (mode === 'search') {
@@ -612,24 +617,49 @@ async function callAi(body, workspace, events) {
     const localProvider = ['localhost', '127.0.0.1', '::1'].includes(apiHost);
     if (!env.AI_API_KEY && !localProvider) throw new Error('أضف مفتاح مزود الذكاء الاصطناعي من الإعدادات، أو استخدم نموذجًا محليًا.');
 
-    for (let turn = 0; turn < 6; turn += 1) {
+    let implementationNudgeSent = false;
+    for (let turn = 0; turn < 8; turn += 1) {
         const requestBody = { model: settings.model, messages, temperature: 0.25 };
         if (mode !== 'chat') {
             requestBody.tools = mode === 'security' ? toolDefinitions.filter((tool) => tool.function.name !== 'request_command') : readOnly ? toolDefinitions.filter((tool) => ['list_files', 'read_file'].includes(tool.function.name)) : toolDefinitions;
-            requestBody.tool_choice = 'auto';
+            requestBody.tool_choice = mustImplement && turn === 0 ? 'required' : 'auto';
         }
-        const response = await fetch(`${apiBase}/chat/completions`, {
+        const sendCompletion = () => fetch(`${apiBase}/chat/completions`, {
             method: 'POST',
             headers: { ...(env.AI_API_KEY ? { authorization: `Bearer ${env.AI_API_KEY}` } : {}), 'content-type': 'application/json' },
             body: JSON.stringify(requestBody),
             signal: AbortSignal.timeout(90000)
         });
-        const result = await response.json().catch(() => ({}));
+        let response = await sendCompletion();
+        let result = await response.json().catch(() => ({}));
+        if (!response.ok && requestBody.tool_choice === 'required') {
+            requestBody.tool_choice = 'auto';
+            response = await sendCompletion();
+            result = await response.json().catch(() => ({}));
+        }
         if (!response.ok) throw new Error(result.error?.message || `مزود AI رجّع HTTP ${response.status}.`);
         const assistant = result.choices?.[0]?.message;
         if (!assistant) throw new Error('استجابة مزود AI غير مكتملة.');
         messages.push(assistant);
-        if (!assistant.tool_calls?.length) return String(assistant.content || 'خلصت الخطوة.').slice(0, 12000);
+        if (!assistant.tool_calls?.length) {
+            const hasAction = events.filesChanged || events.commands.length || events.secretRequests.length;
+            if (mustImplement && !hasAction && !implementationNudgeSent) {
+                implementationNudgeSent = true;
+                messages.push({ role: 'user', content: 'تنبيه تنفيذ: طلب المستخدم إنشاء أو تعديل ملفات فعلية. لم يحدث أي تغيير حتى الآن. لا تعِد الكود داخل الرد؛ استخدم أدوات list_files/read_file عند الحاجة ثم write_file/create_directory لتنفيذ الطلب في مجلد المشروع. اطلب أمر التشغيل عبر request_command فقط، ولا تشغّله دون موافقة.' });
+                continue;
+            }
+            if (mustImplement && !hasAction) {
+                return /[\u0600-\u06ff]/.test(prompt)
+                    ? 'الموديل ردّ بنص أو كود داخل المحادثة، لكنه ما استخدم أدوات إنشاء الملفات. جرّب موديل يدعم Tool/Function Calling ثم أعد الطلب.'
+                    : 'The model replied with text or code in chat but did not use the project file tools. Choose a model that supports tool/function calling and try again.';
+            }
+            let answer = String(assistant.content || 'خلصت الخطوة.').slice(0, 12000);
+            if (mustImplement && events.filesChanged) {
+                answer = answer.replace(/```[\s\S]*?```/g, '[تم حفظ هذا الكود في ملفات المشروع]');
+                if (answer.length > 2400) answer = /[\u0600-\u06ff]/.test(prompt) ? 'تم تنفيذ الملفات المطلوبة داخل المشروع.' : 'The requested files were created or updated in the project.';
+            }
+            return answer;
+        }
 
         for (const call of assistant.tool_calls) {
             let args;
@@ -680,6 +710,11 @@ async function callAi(body, workspace, events) {
             messages.push({ role: 'tool', tool_call_id: call.id, content: JSON.stringify(output).slice(0, 60000) });
         }
     }
+    if (mustImplement && !events.filesChanged) {
+        return /[\u0600-\u06ff]/.test(prompt)
+            ? 'وصل التنفيذ إلى حد خطوات الموديل قبل أن ينشئ ملفات. أعد الطلب على دفعتين، أو اختر موديلًا يدعم أدوات الملفات بشكل أفضل.'
+            : 'The model reached its tool-call limit before creating files. Split the request into smaller steps or choose a model with stronger tool-calling support.';
+    }
     return 'جهزت التغييرات، لكن توقفت بعد عدة خطوات آلية. راجع الملفات ثم أكمل بطلب جديد.';
 }
 
@@ -688,6 +723,23 @@ async function route(request, response) {
     if (request.method === 'GET' && url.pathname === '/') {
         response.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' });
         response.end(fs.readFileSync(path.join(ROOT, 'index.html')));
+        return;
+    }
+    if (request.method === 'GET' && url.pathname.startsWith('/vendor/codemirror/')) {
+        try {
+            const relative = decodeURIComponent(url.pathname.slice('/vendor/codemirror/'.length));
+            if (!relative || relative.includes('\0') || relative.split(/[\\/]+/).some((part) => !part || part === '.' || part === '..')) throw new Error('path');
+            const vendorRoot = path.resolve(ROOT, 'assets', 'vendor', 'codemirror');
+            const file = path.resolve(vendorRoot, relative);
+            if (!file.startsWith(`${vendorRoot}${path.sep}`) || !['.js', '.css'].includes(path.extname(file).toLowerCase())) throw new Error('path');
+            const stat = fs.statSync(file);
+            if (!stat.isFile()) throw new Error('path');
+            response.writeHead(200, { 'content-type': path.extname(file).toLowerCase() === '.css' ? 'text/css; charset=utf-8' : 'application/javascript; charset=utf-8', 'content-length': stat.size, 'cache-control': 'public, max-age=31536000, immutable', 'x-content-type-options': 'nosniff' });
+            fs.createReadStream(file).pipe(response);
+        } catch {
+            response.writeHead(404, { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'no-store' });
+            response.end('Not found');
+        }
         return;
     }
     if (!url.pathname.startsWith('/api/')) {
