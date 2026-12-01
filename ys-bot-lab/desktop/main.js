@@ -159,6 +159,16 @@ else {
         });
         ipcMain.handle('ys-lab:check-updates', () => checkForUpdates(true));
 
+        process.on('ys-lab:open-preview', (value) => {
+            try {
+                const url = new URL(String(value));
+                const port = Number(url.port);
+                if (url.protocol === 'http:' && url.hostname === '127.0.0.1' && port >= 1024 && port <= 65535) {
+                    shell.openExternal(url.href).catch((error) => console.warn('[YS Bot Lab preview]', error.message));
+                }
+            } catch {}
+        });
+
         mainWindow.once('ready-to-show', () => mainWindow.show());
         mainWindow.webContents.setWindowOpenHandler(({ url }) => {
             if (/^https?:\/\//i.test(url)) shell.openExternal(url);

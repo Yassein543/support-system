@@ -67,6 +67,10 @@
     @media(max-width:560px){.account-modal{padding:14px}.account-sync-actions{grid-template-columns:1fr}}
     @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition:none!important}}
   </style>
+  <style>
+    .preview-link-card{display:flex;align-items:center;justify-content:space-between;gap:12px;max-width:min(720px,92%);margin-top:8px;padding:11px 13px;border:1px solid #286844;border-radius:10px;background:linear-gradient(135deg,#10231a,#0d1712);color:#cfe9d9;font-size:12px}
+    .preview-link-card a{direction:ltr;font:11px var(--mono);overflow-wrap:anywhere;color:#8de0b1}
+  </style>
 </head>
 <body>
 <div class="app">
@@ -529,6 +533,7 @@ Commands requested by AI appear here after you approve them.
       if(result.createdFiles?.length)addMessage('assistant',`${t('filesCreated')}\n${result.createdFiles.map(file=>`${file.kind==='folder'?'▱':'•'} ${file.path}`).join('\n')}`);
       for (const request of result.secretRequests || []) showSecretRequest(request);
       for (const command of result.commands || []) showCommandRequest(command);
+      for (const preview of result.previews || []) { const card=document.createElement('div');card.className='preview-link-card';const label=document.createElement('strong');label.textContent=language==='ar'?(preview.launched?'المعاينة مفتوحة في المتصفح':'المعاينة جاهزة، اضغط لفتحها'):(preview.launched?'Preview opened in browser':'Preview ready; open link');const link=document.createElement('a');link.href=preview.url;link.target='_blank';link.rel='noopener noreferrer';link.textContent=preview.url;card.append(label,link);$('#messages').appendChild(card); }
       if (result.filesChanged) await refreshFiles();
     } catch(error) { $('#typing')?.remove();const failure=`⚠ ${error.message}`;addMessage('assistant',failure);history.push({role:'assistant',content:failure});saveCurrentConversation(); }
     finally { $('#send').disabled = false; $('#ai-state').textContent = t('ready'); $('#prompt').focus(); }
