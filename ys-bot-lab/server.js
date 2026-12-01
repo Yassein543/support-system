@@ -636,6 +636,44 @@ async function renderMontage(body, workspaceId) {
     return { filename, bytes: stat.size, duration: timelineDuration };
 }
 
+function providerRequestError(response, result, prompt) {
+    const status = response.status;
+    const rawMessage = typeof result?.error?.message === 'string' ? result.error.message : '';
+    const safeDetail = rawMessage.replace(/AIza[0-9A-Za-z_-]{20,}|sk-[A-Za-z0-9_-]{20,}|Bearer\s+\S+/gi, '[hidden credential]').replace(/\s+/g, ' ').slice(0, 360);
+    const isArabic = /[\u0600-\u06ff]/.test(prompt);
+    let message;
+    if (status === 429) {
+        let waitSeconds = Number(response.headers.get('retry-after')) || 0;
+        if (!waitSeconds) {
+            const retryInfo = Array.isArray(result?.error?.details) ? result.error.details.find((detail) => /RetryInfo$/.test(String(detail?.['@type'] || ''))) : null;
+            const match = String(retryInfo?.retryDelay || '').match(/^(\d+(?:\.\d+)?)s$/);
+            if (match) waitSeconds = Math.ceil(Number(match[1]));
+        }
+        const wait = waitSeconds > 0
+            ? (isArabic ? ` جرّب بعد ${waitSeconds} ثانية.` : ` Try again in ${waitSeconds} seconds.`)
+            : (isArabic ? ' انتظر قليلًا ثم جرّب مجددًا.' : ' Wait a little, then try again.');
+        const detail = safeDetail ? (isArabic ? ` تفاصيل المزوّد: ${safeDetail}` : ` Provider details: ${safeDetail}`) : '';
+        message = isArabic
+            ? `رفض مزوّد الذكاء الاصطناعي الطلب بسبب حدّ الاستخدام أو سرعة الطلبات (HTTP 429). لم أكرر الطلب تلقائيًا. افحص الحصة والفوترة وحدود النموذج في حساب المزوّد، ثم أعد المحاولة.${wait}${detail}`
+            : `The AI provider rejected the request due to a usage or request-rate limit (HTTP 429). I did not retry automatically. Check the provider account's quota, billing, and model limits, then try again.${wait}${detail}`;
+    } else if (status === 503 || status === 502) {
+        message = isArabic
+            ? `خدمة الذكاء الاصطناعي مشغولة مؤقتًا (HTTP ${status}). انتظر قليلًا ثم أعد المحاولة.${safeDetail ? ` ${safeDetail}` : ''}`
+            : `The AI service is temporarily busy (HTTP ${status}). Wait briefly and try again.${safeDetail ? ` ${safeDetail}` : ''}`;
+    } else {
+        message = safeDetail || (isArabic ? `أعاد مزوّد الذكاء الاصطناعي HTTP ${status}.` : `The AI provider returned HTTP ${status}.`);
+    }
+    const error = new Error(message);
+    error.status = status;
+    return error;
+}
+
+function requiredToolChoiceUnsupported(status, result) {
+    if (status !== 400 && status !== 422) return false;
+    const message = `${result?.error?.message || ''} ${result?.error?.type || ''} ${result?.error?.code || ''}`;
+    return /(?:tool[_ ]choice|function.?calling|tool calls?).*(?:unsupported|not supported|invalid)|(?:unsupported|not supported).*(?:tool[_ ]choice|function.?calling)|\brequired\b.*(?:unsupported|not supported|not allowed)/i.test(message);
+}
+
 async function callAi(body, workspace, events) {
     const env = readLocalEnv();
     const settings = loadSettings();
@@ -698,12 +736,12 @@ async function callAi(body, workspace, events) {
         });
         let response = await sendCompletion();
         let result = await response.json().catch(() => ({}));
-        if (!response.ok && requestBody.tool_choice === 'required') {
+        if (!response.ok && requestBody.tool_choice === 'required' && requiredToolChoiceUnsupported(response.status, result)) {
             requestBody.tool_choice = 'auto';
             response = await sendCompletion();
             result = await response.json().catch(() => ({}));
         }
-        if (!response.ok) throw new Error(result.error?.message || `مزود AI رجّع HTTP ${response.status}.`);
+        if (!response.ok) throw providerRequestError(response, result, prompt);
         const assistant = result.choices?.[0]?.message;
         if (!assistant) throw new Error('استجابة مزود AI غير مكتملة.');
         messages.push(assistant);
@@ -1109,12 +1147,12 @@ async function route(request, response) {
         } catch (error) { return sendJson(response, 400, { error: error.message }); }
     }
     if (request.method === 'POST' && url.pathname === '/api/agent/chat') {
+        const events = { filesChanged: false, createdFiles: [], secretRequests: [], commands: [], previews: [] };
         try {
             const workspace = getWorkspace(String(body.workspace || ''));
-            const events = { filesChanged: false, createdFiles: [], secretRequests: [], commands: [], previews: [] };
             const answer = await callAi(body, workspace, events);
             return sendJson(response, 200, { answer, ...events });
-        } catch (error) { return sendJson(response, 400, { error: error.message || 'تعذر الاتصال بمزود AI.' }); }
+        } catch (error) { return sendJson(response, Number.isInteger(error.status) ? error.status : 400, { error: error.message || 'تعذر الاتصال بمزود AI.', ...events }); }
     }
     if (request.method === 'POST' && url.pathname === '/api/agent/request-command') {
         try {

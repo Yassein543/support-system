@@ -217,7 +217,7 @@ Commands requested by AI appear here after you approve them.
     if (options.method && options.method !== 'GET') headers['x-ys-lab-session'] = csrf;
     const response = await fetch(url, { ...options, headers });
     const data = await response.json().catch(() => ({}));
-    if (!response.ok) throw new Error(data.error || `HTTP ${response.status}`);
+    if (!response.ok) { const error = new Error(data.error || `HTTP ${response.status}`); error.status = response.status; error.data = data; throw error; }
     return data;
   }
   function addMessage(role, content) {
@@ -535,7 +535,16 @@ Commands requested by AI appear here after you approve them.
       for (const command of result.commands || []) showCommandRequest(command);
       for (const preview of result.previews || []) { const card=document.createElement('div');card.className='preview-link-card';const label=document.createElement('strong');label.textContent=language==='ar'?(preview.launched?'المعاينة مفتوحة في المتصفح':'المعاينة جاهزة، اضغط لفتحها'):(preview.launched?'Preview opened in browser':'Preview ready; open link');const link=document.createElement('a');link.href=preview.url;link.target='_blank';link.rel='noopener noreferrer';link.textContent=preview.url;card.append(label,link);$('#messages').appendChild(card); }
       if (result.filesChanged) await refreshFiles();
-    } catch(error) { $('#typing')?.remove();const failure=`⚠ ${error.message}`;addMessage('assistant',failure);history.push({role:'assistant',content:failure});saveCurrentConversation(); }
+    } catch(error) {
+      $('#typing')?.remove();
+      const partial=error.data||{};
+      if(partial.filesChanged){await refreshFiles().catch(()=>{});if(partial.createdFiles?.length)addMessage('assistant',`${t('filesCreated')}\n${partial.createdFiles.map(file=>`${file.kind==='folder'?'▱':'•'} ${file.path}`).join('\n')}`);}
+      for(const request of partial.secretRequests||[])showSecretRequest(request);
+      for(const command of partial.commands||[])showCommandRequest(command);
+      for(const preview of partial.previews||[]){const card=document.createElement('div');card.className='preview-link-card';const label=document.createElement('strong');label.textContent=language==='ar'?(preview.launched?'المعاينة مفتوحة في المتصفح':'المعاينة جاهزة، اضغط لفتحها'):(preview.launched?'Preview opened in browser':'Preview ready; open link');const link=document.createElement('a');link.href=preview.url;link.target='_blank';link.rel='noopener noreferrer';link.textContent=preview.url;card.append(label,link);$('#messages').appendChild(card);}
+      const partialNote=partial.filesChanged?(language==='ar'?'\nانحفظت تعديلات قبل توقف الطلب؛ راجع قائمة الملفات.':'\nSome changes were saved before the request stopped; review the file list.'):'';
+      const failure=`⚠ ${error.message}${partialNote}`;addMessage('assistant',failure);history.push({role:'assistant',content:failure});saveCurrentConversation();
+    }
     finally { $('#send').disabled = false; $('#ai-state').textContent = t('ready'); $('#prompt').focus(); }
   }
   function showSecretRequest(request) {
