@@ -1,0 +1,22 @@
+services:
+  - type: worker
+    name: ys-bot
+    runtime: node
+    plan: starter
+    buildCommand: npm ci
+    startCommand: npm run start:bot
+    disk:
+      name: ys-bot-data
+      mountPath: /opt/render/project/src/data
+      sizeGB: 1
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: DISCORD_TOKEN
+        sync: false
+      - key: BOT_API_SECRET
+        sync: false
+      - key: BOT_API_URL
+        value: https://ys-bot.vercel.app
+      - key: YS_BOT_DATA_DIR
+        value: /opt/render/project/src/data

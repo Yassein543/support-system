@@ -75,7 +75,11 @@ const client = new Client({
 });
 
 const dbPath = './subscriptions.json';
-const statePath = path.join(__dirname, 'bot-state.json');
+const botDataDirectory = process.env.YS_BOT_DATA_DIR
+    ? path.resolve(process.env.YS_BOT_DATA_DIR)
+    : __dirname;
+fs.mkdirSync(botDataDirectory, { recursive: true });
+const statePath = path.join(botDataDirectory, 'bot-state.json');
 let botState = {};
 try { botState = JSON.parse(fs.readFileSync(statePath, 'utf8')); } catch { botState = {}; }
 let stateWriteTimer;
