@@ -74,11 +74,15 @@ const client = new Client({
     partials: [Partials.Message, Partials.Channel, Partials.User, Partials.Reaction]
 });
 
-const dbPath = './subscriptions.json';
 const botDataDirectory = process.env.YS_BOT_DATA_DIR
     ? path.resolve(process.env.YS_BOT_DATA_DIR)
     : __dirname;
 fs.mkdirSync(botDataDirectory, { recursive: true });
+const legacyDbPath = path.join(__dirname, 'subscriptions.json');
+const dbPath = path.join(botDataDirectory, 'subscriptions.json');
+if (dbPath !== legacyDbPath && !fs.existsSync(dbPath) && fs.existsSync(legacyDbPath)) {
+    fs.copyFileSync(legacyDbPath, dbPath);
+}
 const statePath = path.join(botDataDirectory, 'bot-state.json');
 let botState = {};
 try { botState = JSON.parse(fs.readFileSync(statePath, 'utf8')); } catch { botState = {}; }
