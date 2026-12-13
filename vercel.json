@@ -12,6 +12,8 @@
           "images/dashboard-guides/*.svg",
           "emojis/*.svg",
           "button-effects.js",
+          "scroll-reveal.js",
+          "scroll-reveal.css",
           "consent.js",
           "mobile-studio.html",
           "mobile-studio.webmanifest",
