@@ -1,0 +1,31 @@
+html.ys-scroll-reveal-enabled .ys-scroll-reveal {
+    opacity: 0;
+    transform: translate3d(0, 24px, 0);
+    transition:
+        opacity 620ms cubic-bezier(.2, .7, .2, 1),
+        transform 620ms cubic-bezier(.2, .7, .2, 1);
+    transition-delay: var(--ys-reveal-delay, 0ms);
+    will-change: opacity, transform;
+}
+
+html.ys-scroll-reveal-enabled .ys-scroll-reveal.is-visible {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+    will-change: auto;
+}
+
+.quick-start-grid .ys-scroll-reveal:nth-child(2),
+.pricing-grid .ys-scroll-reveal:nth-child(2) { --ys-reveal-delay: 90ms; }
+.quick-start-grid .ys-scroll-reveal:nth-child(3),
+.pricing-grid .ys-scroll-reveal:nth-child(3) { --ys-reveal-delay: 180ms; }
+.pricing-grid .ys-scroll-reveal:nth-child(4) { --ys-reveal-delay: 270ms; }
+
+@media (prefers-reduced-motion: reduce) {
+    html.ys-scroll-reveal-enabled .ys-scroll-reveal,
+    html.ys-scroll-reveal-enabled .ys-scroll-reveal.is-visible {
+        opacity: 1;
+        transform: none;
+        transition: none;
+        will-change: auto;
+    }
+}
