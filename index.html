@@ -1064,8 +1064,240 @@
         @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
             .ai-assistant-panel { background: rgba(20, 28, 48, .97); }
         }
+
+        /* Floating navigation inspired by the compact 9Router side menu. */
+        .site-menu.site-menu {
+            inset-block: 12px;
+            inset-inline-end: 12px;
+            inset-inline-start: auto;
+            width: min(344px, calc(100vw - 24px));
+            height: auto;
+            max-height: calc(100dvh - 24px);
+            gap: 12px;
+            padding: 16px 13px 13px;
+            overflow: hidden;
+            border: 1px solid rgba(168, 190, 200, .2);
+            border-radius: 25px;
+            background: linear-gradient(155deg, rgba(30, 32, 38, .97), rgba(18, 20, 25, .97));
+            box-shadow: 0 28px 85px rgba(0, 0, 0, .52), inset 0 1px rgba(255, 255, 255, .075);
+            -webkit-backdrop-filter: blur(28px) saturate(145%);
+            backdrop-filter: blur(28px) saturate(145%);
+            opacity: 0;
+            pointer-events: none;
+            transform: translateX(calc(100% + 20px)) scale(.985);
+            transition: transform .36s cubic-bezier(.2,.78,.25,1), opacity .24s ease, visibility .36s;
+        }
+        .site-menu.site-menu.is-open {
+            opacity: 1;
+            pointer-events: auto;
+            transform: translateX(0) scale(1);
+            transition-delay: 0s;
+        }
+        [dir="ltr"] .site-menu.site-menu {
+            inset-inline-start: 12px;
+            inset-inline-end: auto;
+            transform: translateX(calc(-100% - 20px)) scale(.985);
+        }
+        [dir="ltr"] .site-menu.site-menu.is-open { transform: translateX(0) scale(1); }
+        .site-menu .site-menu-header {
+            flex: 0 0 auto;
+            gap: 11px;
+            padding: 2px 3px 14px;
+            border-color: rgba(208, 220, 224, .13);
+        }
+        .site-menu .site-menu-header > div { flex: 1; min-width: 0; }
+        .site-menu .site-menu-brand-mark {
+            width: 43px;
+            height: 43px;
+            flex-basis: 43px;
+            border-radius: 13px;
+            background: rgba(71, 215, 194, .1);
+            box-shadow: 0 0 24px rgba(71, 215, 194, .1), inset 0 1px rgba(255,255,255,.08);
+        }
+        .site-menu .site-menu-header h2 { font-size: 1rem; }
+        .site-menu .site-menu-header p { margin-top: 2px; font-size: .72rem; }
+        .site-menu-close {
+            display: grid;
+            width: 35px;
+            height: 35px;
+            flex: 0 0 35px;
+            place-items: center;
+            padding: 0;
+            border: 1px solid rgba(205, 218, 225, .14);
+            border-radius: 11px;
+            background: rgba(255,255,255,.045);
+            color: #aeb8c2;
+            cursor: pointer;
+            transition: transform .2s ease, color .2s ease, border-color .2s ease, background .2s ease;
+        }
+        .site-menu-close svg { width: 17px; height: 17px; }
+        .site-menu-close:hover, .site-menu-close:focus-visible {
+            transform: rotate(90deg);
+            border-color: rgba(71, 215, 194, .4);
+            background: rgba(71, 215, 194, .1);
+            color: #8be5d9;
+            outline: none;
+        }
+        .site-menu .site-menu-links {
+            display: flex;
+            min-height: 0;
+            flex: 1 1 auto;
+            flex-direction: column;
+            gap: 3px;
+            padding: 3px 4px;
+            overflow-x: hidden;
+            overflow-y: auto;
+            overscroll-behavior: contain;
+            border: 0;
+            border-radius: 0;
+            background: transparent;
+            box-shadow: none;
+            scrollbar-width: thin;
+            scrollbar-color: rgba(158, 173, 185, .28) transparent;
+        }
+        .site-menu .menu-section-heading {
+            margin: 8px 3px 2px;
+            padding: 10px 8px 3px;
+            border-top: 1px solid rgba(203, 213, 220, .1);
+            color: #929ca6;
+            font-size: .67rem;
+            font-weight: 800;
+            letter-spacing: .075em;
+            text-transform: uppercase;
+        }
+        .site-menu .menu-section-heading:first-child { margin-top: 0; padding-top: 3px; border-top: 0; }
+        .site-menu .site-menu-link {
+            position: relative;
+            min-height: 42px;
+            gap: 10px;
+            padding: 8px 11px;
+            border: 1px solid transparent;
+            border-radius: 12px;
+            color: #c4cbd2;
+            font-size: .86rem;
+            font-weight: 650;
+            transition: transform .2s ease, background .2s ease, color .2s ease, border-color .2s ease;
+        }
+        .site-menu .site-menu-link::before {
+            position: absolute;
+            inset-block: 11px;
+            inset-inline-start: 3px;
+            width: 3px;
+            border-radius: 3px;
+            background: linear-gradient(180deg, #67e8d2, #159b8d);
+            content: "";
+            opacity: 0;
+            transform: scaleY(.5);
+            transition: opacity .18s ease, transform .2s ease;
+        }
+        .site-menu .site-menu-link svg {
+            width: 18px;
+            height: 18px;
+            flex-basis: 18px;
+            color: #a5adb6;
+            transition: color .2s ease, transform .22s cubic-bezier(.2,.8,.2,1);
+        }
+        .site-menu .site-menu-link:hover,
+        .site-menu .site-menu-link:focus-visible,
+        .site-menu .site-menu-link[aria-expanded="true"] {
+            border-color: rgba(210, 222, 230, .08);
+            background: rgba(255, 255, 255, .065);
+            color: #fff;
+            outline: none;
+            transform: translateX(-2px);
+        }
+        .site-menu .site-menu-link:hover svg,
+        .site-menu .site-menu-link:focus-visible svg,
+        .site-menu .site-menu-link[aria-expanded="true"] svg {
+            color: #72ddce;
+            transform: scale(1.08) rotate(-5deg);
+        }
+        .site-menu .site-menu-link[aria-current="page"] {
+            border-color: rgba(255, 255, 255, .07);
+            background: rgba(255, 255, 255, .105);
+            color: #fff;
+        }
+        .site-menu .site-menu-link[aria-current="page"]::before { opacity: 1; transform: scaleY(1); }
+        .site-menu .site-menu-link[aria-current="page"] svg { color: #72ddce; }
+        .site-menu .site-menu-link.discord-link {
+            min-height: 43px;
+            margin-top: 5px;
+            border-color: rgba(129, 140, 248, .42);
+            border-radius: 12px;
+            color: #fff;
+        }
+        .site-menu .site-menu-language,
+        .site-menu .site-menu-theme {
+            flex: 0 0 auto;
+            gap: 7px;
+            padding: 10px 12px;
+            border-color: rgba(203, 213, 220, .11);
+            border-radius: 15px;
+            background: rgba(255, 255, 255, .035);
+        }
+        .site-menu .language-switcher { min-height: 39px; }
+        .site-menu .site-menu-theme { padding-block: 8px; }
+        .site-menu .menu-logout-area { flex: 0 0 auto; }
+        .site-menu .important-notice-panel:not([hidden]),
+        .site-menu .support-panel:not([hidden]),
+        .site-menu .terms-panel:not([hidden]),
+        .site-menu .ai-assistant-panel:not([hidden]),
+        .site-menu .bot-language-panel:not([hidden]) {
+            animation: menu-panel-enter .22s ease both;
+        }
+        .site-menu .site-menu-links > * {
+            opacity: 0;
+            transform: translateY(6px);
+            transition: opacity .22s ease, transform .28s cubic-bezier(.2,.8,.2,1);
+            transition-delay: 0s;
+        }
+        .site-menu.is-open .site-menu-links > * {
+            opacity: 1;
+            transform: translateY(0);
+            transition-delay: var(--menu-item-delay, 0ms);
+        }
+        .site-menu.is-open .site-menu-links > .important-notice-panel,
+        .site-menu.is-open .site-menu-links > .support-panel,
+        .site-menu.is-open .site-menu-links > .terms-panel,
+        .site-menu.is-open .site-menu-links > .ai-assistant-panel,
+        .site-menu.is-open .site-menu-links > .bot-language-panel { opacity: 1; }
+        .menu-overlay { background: rgba(6, 9, 14, .63); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
+        html[data-theme="light"] .site-menu.site-menu {
+            border-color: rgba(65, 86, 101, .19);
+            background: linear-gradient(155deg, rgba(250, 252, 253, .98), rgba(235, 241, 245, .98));
+            box-shadow: 0 28px 85px rgba(24, 41, 56, .24), inset 0 1px #fff;
+        }
+        html[data-theme="light"] .site-menu .menu-section-heading { color: #73818c; border-color: rgba(76, 95, 108, .13); }
+        html[data-theme="light"] .site-menu .site-menu-link { color: #53616b; }
+        html[data-theme="light"] .site-menu .site-menu-link:hover,
+        html[data-theme="light"] .site-menu .site-menu-link:focus-visible,
+        html[data-theme="light"] .site-menu .site-menu-link[aria-expanded="true"] { background: rgba(12, 123, 110, .075); color: #183b3b; }
+        html[data-theme="light"] .site-menu .site-menu-link[aria-current="page"] { background: rgba(12, 123, 110, .11); color: #173c3a; }
+        html[data-theme="light"] .site-menu .site-menu-link svg { color: #687982; }
+        html[data-theme="light"] .site-menu .site-menu-link[aria-current="page"] svg,
+        html[data-theme="light"] .site-menu .site-menu-link:hover svg { color: #0b887c; }
+        html[data-theme="light"] .site-menu .site-menu-language,
+        html[data-theme="light"] .site-menu .site-menu-theme { border-color: rgba(76, 95, 108, .13); background: rgba(255,255,255,.6); }
+        @keyframes menu-panel-enter {
+            from { opacity: 0; transform: translateY(-5px) scale(.985); }
+            to { opacity: 1; transform: translateY(0) scale(1); }
+        }
+        @media (max-width: 780px) {
+            .site-menu.site-menu { inset-block: 8px; inset-inline-end: 8px; width: min(350px, calc(100vw - 16px)); max-height: calc(100dvh - 16px); padding: 14px 12px 12px; }
+            [dir="ltr"] .site-menu.site-menu { inset-inline-start: 8px; }
+        }
+        @media (prefers-reduced-motion: reduce) {
+            .site-menu.site-menu, .site-menu .site-menu-links > *, .site-menu .site-menu-link svg,
+            .site-menu .site-menu-close, .site-menu .important-notice-panel:not([hidden]),
+            .site-menu .support-panel:not([hidden]), .site-menu .terms-panel:not([hidden]),
+            .site-menu .ai-assistant-panel:not([hidden]), .site-menu .bot-language-panel:not([hidden]) {
+                animation: none !important;
+                transition-duration: .01ms !important;
+                transition-delay: 0ms !important;
+            }
+        }
     </style>
-    <link rel="stylesheet" href="/refresh.css?v=radical-redesign-2">
+    <link rel="stylesheet" href="/refresh.css?v=professional-1">
     <link rel="stylesheet" href="/scroll-reveal.css?v=1">
     <script src="/scroll-reveal.js?v=1" defer></script>
 </head>
@@ -1105,7 +1337,16 @@
                 <span></span><span></span><span></span>
             </button>
             <button class="top-action" id="menu-settings-shortcut" type="button" aria-label="إعدادات البوت" title="إعدادات البوت">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.22 2h-.44a2 2 0 0 0-2 1.72l-.15 1.17a8 8 0 0 0-1.73 1l-.99-.57a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.99.57a8 8 0 0 0 0 2l-.99.57a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.99-.57a8 8 0 0 0 1.73 1l.15 1.17a2 2 0 0 0 2 1.72h.44a2 2 0 0 0 2-1.72l.15-1.17a8 8 0 0 0 1.73-1l.99.57a2 2 0 0 0 2.73-.73l.22-.38a2 2 0 0 0-.73-2.73l-.99-.57a8 8 0 0 0 0-2l.99-.57a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.99.57a8 8 0 0 0-1.73-1l-.15-1.17a2 2 0 0 0-2-1.72z"/><circle cx="12" cy="12" r="3"/></svg>
+                <svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                    <defs>
+                        <linearGradient id="greenGearGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                            <stop offset="0%" stop-color="#34D399"/>
+                            <stop offset="100%" stop-color="#059669"/>
+                        </linearGradient>
+                    </defs>
+                    <path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z" stroke="url(#greenGearGrad)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                    <circle cx="12" cy="12" r="3" stroke="url(#greenGearGrad)" stroke-width="2"/>
+                </svg>
             </button>
             <a class="top-action" id="profile-shortcut" href="https://discord.com/oauth2/authorize?client_id=1546870264749494272&amp;redirect_uri=https%3A%2F%2Fys-bot.vercel.app%2Fdashboard.html&amp;response_type=token&amp;scope=identify%20guilds%20email" aria-label="ملفي الشخصي" title="ملفي الشخصي">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="3.5"/><path d="M5 20a7 7 0 0 1 14 0"/></svg>
@@ -1113,13 +1354,16 @@
                 <i id="profile-status-dot" class="profile-status-dot" aria-hidden="true" hidden></i>
             </a>
         </div>
-        <nav class="site-menu" id="site-menu" aria-label="القائمة الرئيسية">
+        <nav class="site-menu" id="site-menu" aria-label="القائمة الرئيسية" aria-hidden="true">
             <div class="site-menu-header">
                 <img class="site-menu-brand-mark" src="/ys-bot-avatar.svg" alt="" width="46" height="46">
                 <div>
                     <h2 data-i18n="brand">YS-Bot</h2>
                     <p data-i18n="tagline">احمي خادمك ديسكورد في بوتBot-YS</p>
                 </div>
+                <button class="site-menu-close" id="site-menu-close" type="button" aria-label="إغلاق القائمة" title="إغلاق القائمة">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>
+                </button>
             </div>
             <div class="site-menu-links">
                 <h3 class="menu-section-heading" data-i18n="menuGroupNavigation">التنقل</h3>
@@ -2756,11 +3000,15 @@
         const menuToggle = document.getElementById('menu-toggle');
         const siteMobileFooter = document.getElementById('site-mobile-footer');
         const siteMenu = document.getElementById('site-menu');
+        const siteMenuClose = document.getElementById('site-menu-close');
         const menuOverlay = document.getElementById('menu-overlay');
         const menuSettingsShortcut = document.getElementById('menu-settings-shortcut');
         const profileShortcut = document.getElementById('profile-shortcut');
         const importantNoticeToggle = document.getElementById('important-notice-toggle');
         const importantNoticePanel = document.getElementById('important-notice-panel');
+        siteMenu.querySelectorAll('.site-menu-links > *').forEach((item, index) => {
+            item.style.setProperty('--menu-item-delay', `${Math.min(index, 14) * 18}ms`);
+        });
         document.getElementById('discord-logout').addEventListener('click', () => {
             localStorage.removeItem('discord_token');
             localStorage.removeItem('discord_user');
@@ -2879,10 +3127,12 @@
             menuToggle.setAttribute('aria-expanded', String(isOpen));
             menuToggle.setAttribute('aria-label', isOpen ? 'إغلاق القائمة' : 'فتح القائمة');
             siteMenu.classList.toggle('is-open', isOpen);
+            siteMenu.setAttribute('aria-hidden', String(!isOpen));
             menuOverlay.classList.toggle('is-visible', isOpen);
             document.body.classList.toggle('menu-open', isOpen);
 
             if (isOpen) {
+                updateMenuCurrentLink();
                 siteMenu.querySelector('.site-menu-link')?.focus({ preventScroll: true });
             } else if (window.matchMedia('(max-width: 780px)').matches) {
                 siteMobileFooter.querySelector('[data-mobile-menu-open]')?.focus({ preventScroll: true });
@@ -2890,6 +3140,34 @@
                 menuToggle.focus({ preventScroll: true });
             }
         }
+
+        const menuAnchorLinks = Array.from(siteMenu.querySelectorAll('.site-menu-links > a.site-menu-link[href^="#"]'));
+        function updateMenuCurrentLink() {
+            if (!menuAnchorLinks.length) return;
+            let currentLink = menuAnchorLinks.find((link) => link.getAttribute('href') === window.location.hash);
+            if (!currentLink) {
+                const line = Math.min(window.innerHeight * 0.34, 220);
+                const sections = menuAnchorLinks.map((link) => ({ link, section: document.getElementById(decodeURIComponent(link.hash.slice(1))) })).filter((item) => item.section);
+                const passed = sections.filter(({ section }) => section.getBoundingClientRect().top <= line);
+                currentLink = (passed.length ? passed[passed.length - 1] : sections[0])?.link;
+            }
+            menuAnchorLinks.forEach((link) => {
+                if (link === currentLink) link.setAttribute('aria-current', 'page');
+                else link.removeAttribute('aria-current');
+            });
+        }
+
+        let menuScrollFrame = false;
+        window.addEventListener('scroll', () => {
+            if (menuScrollFrame) return;
+            menuScrollFrame = true;
+            requestAnimationFrame(() => {
+                menuScrollFrame = false;
+                updateMenuCurrentLink();
+            });
+        }, { passive: true });
+        window.addEventListener('hashchange', updateMenuCurrentLink);
+        updateMenuCurrentLink();
 
         siteMobileFooter.addEventListener('click', (event) => {
             const moreButton = event.target.closest('[data-mobile-menu-open]');
@@ -2910,6 +3188,7 @@
         menuToggle.addEventListener('click', () => {
             setMenuOpen(menuToggle.getAttribute('aria-expanded') !== 'true');
         });
+        siteMenuClose.addEventListener('click', () => setMenuOpen(false));
 
         menuSettingsShortcut.addEventListener('click', () => {
             sessionStorage.setItem('ys-bot-dashboard-target', 'personal-settings');
