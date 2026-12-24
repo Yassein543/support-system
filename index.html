@@ -1713,9 +1713,9 @@
                     <h3 data-i18n="freePlan">المجانية (Free)</h3>
                     <div class="price">$0 <span data-i18n="free">/ مجاناً</span></div>
                     <ul>
-                        <li data-plan-feature="free1">✔ كل إعدادات لوحة التحكم الحالية متاحة للجميع.</li>
-                        <li data-plan-feature="free2">✔ الحماية والفلاتر والترحيب والتذاكر والنسخ والإمبيد.</li>
-                        <li data-plan-feature="free3">✔ تفعيل الإعدادات وحفظها من لوحة التحكم.</li>
+                        <li data-plan-feature="free1">كل إعدادات لوحة التحكم الحالية متاحة للجميع.</li>
+                        <li data-plan-feature="free2">الحماية والفلاتر والترحيب والتذاكر والنسخ والإمبيد.</li>
+                        <li data-plan-feature="free3">تفعيل الإعدادات وحفظها من لوحة التحكم.</li>
                     </ul>
                     <a class="btn btn-secondary" href="https://discord.com/oauth2/authorize?client_id=1546870264749494272&permissions=84992&scope=bot%20applications.commands" target="_blank" rel="noopener noreferrer" data-i18n="addFree">إضافة البوت مجاناً</a>
                 </div>
@@ -1725,10 +1725,10 @@
                     <h3 data-i18n="basicPlan">الأساسية (Basic)</h3>
                     <div class="price"><span data-plan-price="basic">$2.99</span> <span data-i18n="monthly">/ شهرياً</span></div>
                     <ul>
-                        <li data-plan-feature="basic1">✔ كل إعدادات لوحة التحكم متاحة مثل الخطة المجانية.</li>
-                        <li data-plan-feature="basic2">✔ ميزة إضافية: إسكات تلقائي مؤقت عند تكرار السبام.</li>
-                        <li data-plan-feature="basic3">✔ اختر مدة الإسكات من دقيقة إلى 24 ساعة.</li>
-                        <li data-plan-feature="basic4">✔ رصد الحسابات الجديدة أثناء الغارات وتحديد الإجراء.</li>
+                        <li data-plan-feature="basic1">كل إعدادات لوحة التحكم متاحة مثل الخطة المجانية.</li>
+                        <li data-plan-feature="basic2">ميزة إضافية: إسكات تلقائي مؤقت عند تكرار السبام.</li>
+                        <li data-plan-feature="basic3">اختر مدة الإسكات من دقيقة إلى 24 ساعة.</li>
+                        <li data-plan-feature="basic4">رصد الحسابات الجديدة أثناء الغارات وتحديد الإجراء.</li>
                     </ul>
                     <div id="paypal-button-basic"></div>
                     <button class="btn wallet-buy-button" id="wallet-buy-basic" type="button">شراء باستخدام رصيدي</button>
@@ -1738,10 +1738,10 @@
                     <h3 data-i18n="vipPlan">الاحترافية (VIP)</h3>
                     <div class="price"><span data-plan-price="vip">$7.99</span> <span data-i18n="monthly">/ شهرياً</span></div>
                     <ul>
-                        <li data-plan-feature="vip1">✔ كل ما في Basic، مع بقاء بقية إعدادات اللوحة متاحة للجميع.</li>
-                        <li data-plan-feature="vip2">✔ ميزة إضافية: تخصيص مدة قفل الغارة المؤقت.</li>
-                        <li data-plan-feature="vip3">✔ استثناء قنوات محددة من القفل وتنبيه رتبة المشرفين.</li>
-                        <li data-plan-feature="vip4">✔ اختر مدة القفل من دقيقة إلى 60 دقيقة.</li>
+                        <li data-plan-feature="vip1">كل ما في Basic، مع بقاء بقية إعدادات اللوحة متاحة للجميع.</li>
+                        <li data-plan-feature="vip2">ميزة إضافية: تخصيص مدة قفل الغارة المؤقت.</li>
+                        <li data-plan-feature="vip3">استثناء قنوات محددة من القفل وتنبيه رتبة المشرفين.</li>
+                        <li data-plan-feature="vip4">اختر مدة القفل من دقيقة إلى 60 دقيقة.</li>
                     </ul>
                     <div id="paypal-button-vip"></div>
                     <button class="btn wallet-buy-button" id="wallet-buy-vip" type="button">شراء باستخدام رصيدي</button>
@@ -2562,7 +2562,7 @@
             const copy = planFeatureCopy[language] || planFeatureCopy.en;
             document.querySelectorAll('[data-plan-feature]').forEach((item) => {
                 const text = copy[item.dataset.planFeature];
-                if (text) item.textContent = text;
+                if (text) item.textContent = text.replace(/^[\s✔✓]+/u, '');
             });
         }
 
@@ -3027,7 +3027,7 @@
         const siteMenu = document.getElementById('site-menu');
         const siteMenuClose = document.getElementById('site-menu-close');
         const menuOverlay = document.getElementById('menu-overlay');
-        document.body.append(menuOverlay, siteMenu);
+        document.body.append(menuOverlay, siteMenu, siteMobileFooter);
         const menuSettingsShortcut = document.getElementById('menu-settings-shortcut');
         const profileShortcut = document.getElementById('profile-shortcut');
         const importantNoticeToggle = document.getElementById('important-notice-toggle');
