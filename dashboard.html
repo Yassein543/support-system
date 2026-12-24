@@ -752,6 +752,7 @@
     </div>
 
     <script>
+        let dashboardUserId = null;
         let selectedGuildId = null;
         let selectedGuild = null;
         let serverActivityPanelNode = null;
@@ -2370,6 +2371,7 @@
                 if (!userRes.ok) throw new Error('تعذر تحميل ملف Discord مؤقتًا');
                 const user = await userRes.json();
                 localStorage.setItem('discord_user', JSON.stringify(user));
+                dashboardUserId = user.id;
                 try {
                     const preferenceRes = await fetch('/api/user-preferences', { headers: { authorization: `Bearer ${accessToken}` } });
                     if (!preferenceRes.ok) throw new Error('تعذر تحميل إعدادك الشخصي');
@@ -2454,7 +2456,13 @@
                 document.getElementById('dashboard-content').style.display = 'block';
                 applyDashboardLanguage(dashboardLanguage);
                 const requestedDashboardTarget = sessionStorage.getItem('ys-bot-dashboard-target');
-                if (requestedDashboardTarget === 'personal-settings' || window.location.hash === '#personal-settings') {
+                const personalTarget = requestedDashboardTarget === 'personal-settings' || window.location.hash === '#personal-settings';
+                if (!personalTarget && dashboardUserId) {
+                    const lastGuildId = sessionStorage.getItem(`ys-dashboard-guild-${dashboardUserId}`);
+                    const lastGuild = adminGuilds.find((guild) => guild.id === lastGuildId);
+                    if (lastGuild) openGuildSettings(lastGuild);
+                }
+                if (personalTarget) {
                     sessionStorage.removeItem('ys-bot-dashboard-target');
                     requestAnimationFrame(() => document.getElementById('personal-settings')?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
                 }
@@ -2514,6 +2522,7 @@
             settingsRoot.prepend(loadingCard);
             panel.querySelectorAll('.settings-grid input, .setting-prefix input, #settings-search-input, #advanced-settings-groups input, #advanced-settings-groups select, #advanced-settings-groups textarea').forEach((control) => { control.disabled = true; });
             panel.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            let settingsLoaded = false;
             const requestController = new AbortController();
             const timeoutId = setTimeout(() => requestController.abort(), 20000);
             try {
@@ -2537,6 +2546,8 @@
                 document.getElementById('settings-search-input').disabled = false;
                 panel.setAttribute('aria-busy', 'false');
                 savedGuildSettingsSnapshot = currentGuildSettingsSnapshot();
+                settingsLoaded = true;
+                if (dashboardUserId) sessionStorage.setItem(`ys-dashboard-guild-${dashboardUserId}`, guild.id);
                 syncVerificationPanelSendButton();
                 runServerDiagnostics();
                 status.dataset.dirty = 'false';
@@ -2562,7 +2573,7 @@
                 settingsRoot.prepend(errorCard);
             } finally {
                 clearTimeout(timeoutId);
-                if (selectedGuildId === guild.id) saveButton.disabled = false;
+                if (selectedGuildId === guild.id) saveButton.disabled = !settingsLoaded;
             }
         }
 
@@ -2768,12 +2779,13 @@
             document.getElementById('cancel-guild-settings').disabled = true;
             status.textContent = dashboardLanguage === 'en' ? 'Saving...' : 'جاري الحفظ...';
             status.style.color = '#9aabba';
+            const savingGuildId = selectedGuildId;
             const submittedSettingsSnapshot = currentGuildSettingsSnapshot();
             let previousAdvancedSettings = {};
             try { previousAdvancedSettings = savedGuildSettingsSnapshot ? JSON.parse(savedGuildSettingsSnapshot).advanced || {} : {}; } catch {}
             try {
                 const advancedSettings = readAdvancedSettings();
-                const response = await fetch(`/api/guild-settings/${encodeURIComponent(selectedGuildId)}`, {
+                const response = await fetch(`/api/guild-settings/${encodeURIComponent(savingGuildId)}`, {
                     method: 'PUT',
                     headers: {
                         authorization: `Bearer ${localStorage.getItem('discord_token')}`,
@@ -2787,14 +2799,42 @@
                     })
                 });
                 const result = await response.json().catch(() => ({}));
-                if (!response.ok) throw new Error(result.error || 'تعذر حفظ الإعدادات');
-                savedGuildSettingsSnapshot = submittedSettingsSnapshot;
+                if (!response.ok || !result.saved) throw new Error(result.error || 'تعذر حفظ الإعدادات');
+                const verificationResponse = await fetch(`/api/guild-settings/${encodeURIComponent(savingGuildId)}`, {
+                    headers: { authorization: `Bearer ${localStorage.getItem('discord_token')}` },
+                    cache: 'no-store'
+                });
+                const persisted = await verificationResponse.json().catch(() => null);
+                if (selectedGuildId !== savingGuildId) return;
+                if (!verificationResponse.ok || !persisted?.advancedSettings) {
+                    throw new Error('وصل طلب الحفظ، لكن تعذر تأكيد الإعدادات المحفوظة. أعد تحميل إعدادات السيرفر للتحقق.');
+                }
+                const sameSettings = (a, b) => a && b && Object.keys(a).every((key) => a[key] === b[key]);
+                if (persisted.commandPrefix !== result.commandPrefix || persisted.antiSpam !== result.antiSpam ||
+                    persisted.antiLinks !== result.antiLinks || !sameSettings(result.advancedSettings, persisted.advancedSettings)) {
+                    throw new Error('تعذر تأكيد تطابق الإعدادات مع قاعدة البيانات. أعد تحميلها ثم حاول مجددًا.');
+                }
+                if (currentGuildSettingsSnapshot() === submittedSettingsSnapshot) {
+                    const openGroups = [...document.querySelectorAll('#advanced-settings-groups details')].map((group) => group.open);
+                    document.getElementById('setting-command-prefix').value = persisted.commandPrefix;
+                    document.getElementById('setting-anti-spam').checked = persisted.antiSpam;
+                    document.getElementById('setting-anti-links').checked = persisted.antiLinks;
+                    renderAdvancedSettings(persisted.advancedSettings);
+                    document.querySelectorAll('#advanced-settings-groups details').forEach((group, index) => { if (index < openGroups.length) group.open = openGroups[index]; });
+                    savedGuildSettingsSnapshot = currentGuildSettingsSnapshot();
+                } else {
+                    savedGuildSettingsSnapshot = submittedSettingsSnapshot;
+                }
+                const adjusted = currentGuildSettingsSnapshot() !== submittedSettingsSnapshot;
                 runServerDiagnostics();
                 status.dataset.dirty = 'false';
                 status.dataset.saved = 'true';
                 status.textContent = dashboardLanguage === 'en' ? 'Settings saved successfully.' : 'انحفظت الإعدادات بنجاح.';
                 status.style.color = '#71e0cc';
                 refreshGuildSettingsDirtyState();
+                if (adjusted && currentGuildSettingsSnapshot() === savedGuildSettingsSnapshot) {
+                    status.textContent = dashboardLanguage === 'en' ? 'Saved. Some values were adjusted to the available settings.' : 'تم الحفظ. عُدّلت بعض القيم حسب الإعدادات المتاحة.';
+                }
                 let configuredEmbeds = [];
                 try { configuredEmbeds = JSON.parse(advancedSettings.customEmbedsJson || '[]'); } catch {}
                 const embedsToSend = Array.isArray(configuredEmbeds) ? configuredEmbeds.filter((embed) => embed.title?.trim() || embed.description?.trim()) : [];
@@ -2869,8 +2909,7 @@
                 status.textContent = error.message;
                 status.style.color = '#fca5a5';
             } finally {
-                saveButton.disabled = false;
-                if (savedGuildSettingsSnapshot) refreshGuildSettingsDirtyState();
+                if (selectedGuildId === savingGuildId) saveButton.disabled = !savedGuildSettingsSnapshot;
             }
         });
 
