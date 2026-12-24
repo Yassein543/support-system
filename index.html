@@ -1296,6 +1296,19 @@
                 transition-delay: 0ms !important;
             }
         }
+        .menu-overlay { z-index: 1200; }
+        .site-menu.site-menu,
+        [dir="ltr"] .site-menu.site-menu {
+            z-index: 1201;
+            left: auto;
+            right: 12px;
+            transform: translateX(calc(100% + 20px)) scale(.985);
+        }
+        .site-menu.site-menu.is-open,
+        [dir="ltr"] .site-menu.site-menu.is-open { transform: translateX(0) scale(1); }
+        @media (max-width: 780px) {
+            .site-menu.site-menu, [dir="ltr"] .site-menu.site-menu { right: 8px; }
+        }
     </style>
     <link rel="stylesheet" href="/refresh.css?v=professional-1">
     <link rel="stylesheet" href="/scroll-reveal.css?v=1">
@@ -1369,7 +1382,7 @@
                 <h3 class="menu-section-heading" data-i18n="menuGroupNavigation">التنقل</h3>
                 <a class="site-menu-link" href="#home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-6v-7h-4v7H4a1 1 0 0 1-1-1V10Z"/></svg><span data-i18n="menuHome">الرئيسية</span></a>
                 <a class="site-menu-link" href="#pricing"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M7 9h10M7 13h4"/></svg><span data-i18n="viewPlans">عرض خطط الاشتراك</span></a>
-                <a class="site-menu-link" href="#subscription-status-title"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h10M4 18h7"/><circle cx="18" cy="16" r="4"/><path d="m16.5 16 1 1 2-2"/></svg><span>إدارة اشتراكك</span></a>
+                <a class="site-menu-link" href="#subscription-status-title"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h10M4 18h7"/><circle cx="18" cy="16" r="4"/><path d="m16.5 16 1 1 2-2"/></svg><span data-i18n="menuManageSubscription">إدارة اشتراكك</span></a>
                 <button class="site-menu-link menu-cancel-subscription" id="subscription-cancel-button" type="button" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m9 9 6 6m0-6-6 6"/></svg><span>إلغاء الاشتراك الحالي</span></button>
                 <a class="site-menu-link" href="#quick-start"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m10 8 6 4-6 4V8Z"/></svg><span data-i18n="quickStartNav">طريقة البدء</span></a>
                 <a class="site-menu-link" href="/ys-bot-lab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 4h8M12 4v4M5 8h14v12H5z"/><path d="m9 13 2 2 4-4"/></svg><span>YS Bot Lab · مساحة البرمجة</span></a>
@@ -2123,6 +2136,18 @@
         Object.keys(importantNoticeTranslations).forEach((language) => {
             Object.assign(translations[language], importantNoticeTranslations[language]);
         });
+
+        const menuLabels = {
+            ar: { menuGroupNavigation: 'التنقل', menuGroupAccount: 'الحساب', menuGroupHelp: 'الدعم والمعلومات', menuGroupSettings: 'إعدادات الموقع', menuManageSubscription: 'إدارة اشتراكك' },
+            en: { menuGroupNavigation: 'Navigation', menuGroupAccount: 'Account', menuGroupHelp: 'Support and information', menuGroupSettings: 'Site settings', menuManageSubscription: 'Manage subscription' },
+            fr: { menuGroupNavigation: 'Navigation', menuGroupAccount: 'Compte', menuGroupHelp: 'Assistance et informations', menuGroupSettings: 'Paramètres du site', menuManageSubscription: 'Gérer l’abonnement' },
+            es: { menuGroupNavigation: 'Navegación', menuGroupAccount: 'Cuenta', menuGroupHelp: 'Ayuda e información', menuGroupSettings: 'Ajustes del sitio', menuManageSubscription: 'Gestionar suscripción' },
+            de: { menuGroupNavigation: 'Navigation', menuGroupAccount: 'Konto', menuGroupHelp: 'Hilfe und Informationen', menuGroupSettings: 'Seiteneinstellungen', menuManageSubscription: 'Abonnement verwalten' },
+            pt: { menuGroupNavigation: 'Navegação', menuGroupAccount: 'Conta', menuGroupHelp: 'Suporte e informações', menuGroupSettings: 'Configurações do site', menuManageSubscription: 'Gerenciar assinatura' },
+            ko: { menuGroupNavigation: '탐색', menuGroupAccount: '계정', menuGroupHelp: '지원 및 정보', menuGroupSettings: '사이트 설정', menuManageSubscription: '구독 관리' },
+            ja: { menuGroupNavigation: 'ナビゲーション', menuGroupAccount: 'アカウント', menuGroupHelp: 'サポートと情報', menuGroupSettings: 'サイト設定', menuManageSubscription: 'サブスクリプション管理' }
+        };
+        Object.entries(menuLabels).forEach(([language, labels]) => Object.assign(translations[language], labels));
 
         const quickStartTranslations = {
             en: { quickStartNav: 'Getting started', quickStartTitle: 'Get started with YS-Bot in three steps', stepInviteTitle: 'Add the bot to your server', stepInviteText: 'Open the invite and review the requested permissions before adding YS-Bot to your server.', stepDashboardTitle: 'Open the dashboard', stepDashboardText: 'Sign in with Discord to manage your server settings from the dashboard.', stepPlanTitle: 'Choose a plan', stepPlanText: 'Start with the free plan, then compare Basic and VIP if you need more features.' },
@@ -3002,6 +3027,7 @@
         const siteMenu = document.getElementById('site-menu');
         const siteMenuClose = document.getElementById('site-menu-close');
         const menuOverlay = document.getElementById('menu-overlay');
+        document.body.append(menuOverlay, siteMenu);
         const menuSettingsShortcut = document.getElementById('menu-settings-shortcut');
         const profileShortcut = document.getElementById('profile-shortcut');
         const importantNoticeToggle = document.getElementById('important-notice-toggle');
