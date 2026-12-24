@@ -1825,8 +1825,9 @@ const gameHubSyncTimes = new Map();
 
 function rememberGameRound(message, gameId, categoryId, ownerId, participants) {
     if (!message?.id) return;
-    gameRoundInfo.set(message.id, { gameId, categoryId, ownerId, participants });
-    const timer = setTimeout(() => gameRoundInfo.delete(message.id), 10 * 60 * 1000);
+    const round = { gameId, categoryId, ownerId, participants };
+    gameRoundInfo.set(message.id, round);
+    const timer = setTimeout(() => { if (gameRoundInfo.get(message.id) === round) gameRoundInfo.delete(message.id); }, 10 * 60 * 1000);
     timer.unref?.();
 }
 function gameReplayRow(messageId) {
@@ -1840,15 +1841,17 @@ function gameReplayRow(messageId) {
 
 function gameHubPayload(settings) {
     const language = gameLanguage(settings), en = language === "en";
+    const games = getGameMenuOptions(settings?.advancedSettings || {});
+    const categories = GAME_CATEGORIES.filter((category) => games.some((game) => game.categories.includes(category.id)));
     const embed = new EmbedBuilder().setColor(0x35cdb7)
         .setTitle(en ? "YS-Bot Games Lounge" : "مركز ألعاب YS-Bot")
-        .setDescription(en ? "Choose a category below. Start a game, invite friends and replay with a button." : "اختار قسمًا من الأزرار بالأسفل. ابدأ لعبة، اجمع أصحابك وأعد الجولة بضغطة واحدة.")
-        .setFooter({ text: "YS-Bot Games • Game Lounge" });
-    const row = new ActionRowBuilder().addComponents(GAME_CATEGORIES.map((category, index) =>
+        .setDescription(en ? "Choose a category, then select a game to start immediately. Use Play again for another round." : "اختار قسمًا ثم اللعبة، وبتبدأ الجولة فورًا. استخدم زر إعادة اللعب لجولة جديدة.")
+        .setFooter({ text: (en ? "Available games: " : "الألعاب المتاحة: ") + games.length + " • YS-Bot Games" });
+    const components = categories.length ? [new ActionRowBuilder().addComponents(categories.map((category) =>
         new ButtonBuilder().setCustomId("ys_game_hub:" + category.id)
             .setLabel(gameLabel(category, "name", language))
-            .setStyle([ButtonStyle.Primary, ButtonStyle.Secondary, ButtonStyle.Success][index])));
-    return { embeds: [embed], components: [row], allowedMentions: { parse: [] } };
+            .setStyle({ group: ButtonStyle.Primary, solo: ButtonStyle.Secondary, bot: ButtonStyle.Success }[category.id]))) ] : [];
+    return { embeds: [embed], components, allowedMentions: { parse: [] } };
 }
 async function syncGameHub(guild, settings) {
     if (!settings.advancedSettings) return;
@@ -2084,45 +2087,19 @@ function getGameMenuOptions(advanced) {
 
 async function showGamesMenu(interaction, settings) {
     const respond = (payload) => interaction.deferred || interaction.replied ? interaction.editReply(payload) : interaction.reply(payload);
-    const language=gameLanguage(settings), ui=GAME_UI[language];
-    if (!interaction.guild) return respond({ content:ui.onlyGuild, ephemeral:true });
-    const advanced = settings?.advancedSettings || {};
-    const allowedChannels = String(advanced.gameChannelIds || '').split(/[\s,]+/).filter(Boolean);
-    if (allowedChannels.length && !allowedChannels.includes(interaction.channelId)) {
-        return respond({ content:`${ui.channel} ${allowedChannels.map((id) => `<#${id}>`).join(' ')}`, ephemeral:true });
-    }
-    const games = getGameMenuOptions(advanced);
-    if (!games.length) return respond({ content:ui.none, ephemeral:true });
-    const prefix = settings?.commandPrefix || '!';
-    const categories = GAME_CATEGORIES.filter((category) => games.some((game) => game.categories.includes(category.id)));
-    const menu = new StringSelectMenuBuilder()
-        .setCustomId('ys_games_category')
-        .setPlaceholder(ui.chooseType)
-        .addOptions(categories.map((category) => ({ label:gameLabel(category,'name',language), description:gameLabel(category,'description',language), value:category.id })))
-        .setMinValues(1).setMaxValues(1);
-    const embed = new EmbedBuilder()
-        .setColor(0x35cdb7)
-        .setTitle(`🎮 ${ui.title}`)
-        .setDescription(`${ui.menu}\n\n${ui.prefix}: **${prefix}**\n${ui.example}: \`${prefix}games\` و \`${prefix}picture\`\n\n${ui.available}: **${games.length} ${ui.count}**`)
-        .setFooter({ text:ui.footer });
-    return respond({ embeds:[embed], components:[new ActionRowBuilder().addComponents(menu)] });
+    const ui = GAME_UI[gameLanguage(settings)], advanced = settings?.advancedSettings || {};
+    if (!interaction.guild) return respond({ content: ui.onlyGuild, ephemeral: true });
+    const allowed = String(advanced.gameChannelIds || "").split(/[\s,]+/).filter(Boolean);
+    if (allowed.length && !allowed.includes(interaction.channelId)) return respond({ content: ui.channel + " " + allowed.map((id) => "<#" + id + ">").join(" "), ephemeral: true });
+    if (!getGameMenuOptions(advanced).length) return respond({ content: ui.none, ephemeral: true });
+    return respond(gameHubPayload(settings));
 }
 
 async function sendGamesMenu(message, settings) {
-    const advanced=settings?.advancedSettings || {};
-    const language=gameLanguage(settings), ui=GAME_UI[language];
-    const games=getGameMenuOptions(advanced);
-    if (!games.length) return message.reply(ui.none);
-    const prefix=settings.commandPrefix || '!';
-    const categories=GAME_CATEGORIES.filter((category)=>games.some((game)=>game.categories.includes(category.id)));
-    const menu=new StringSelectMenuBuilder().setCustomId('ys_games_category').setPlaceholder(ui.chooseType)
-        .addOptions(categories.map((category)=>({label:gameLabel(category,'name',language),description:gameLabel(category,'description',language),value:category.id}))).setMinValues(1).setMaxValues(1);
-    const embed=new EmbedBuilder().setColor(0x35cdb7).setTitle(`🎮 ${ui.title}`)
-        .setDescription(`${ui.menu}\n\n${ui.prefix}: **${prefix}**\n${ui.example}: \`${prefix}games\` و \`${prefix}picture\`\n\n${ui.available}: **${games.length} ${ui.count}**`)
-        .setFooter({text:ui.footer});
-    return message.reply({embeds:[embed],components:[new ActionRowBuilder().addComponents(menu)]});
+    const advanced = settings?.advancedSettings || {};
+    if (!getGameMenuOptions(advanced).length) return message.reply(GAME_UI[gameLanguage(settings)].none);
+    return message.reply(gameHubPayload(settings));
 }
-
 async function showGamesCategory(interaction) {
     const respond = (payload) => interaction.deferred || interaction.replied ? interaction.editReply(payload) : interaction.update(payload);
     if (!interaction.guild) return respond({content:'الألعاب متاحة داخل السيرفر فقط.',embeds:[],components:[]});
@@ -2147,7 +2124,7 @@ async function showGamesCategory(interaction) {
 function randomGameItem(items) { return items[Math.floor(Math.random() * items.length)]; }
 
 function deliverGamePayload(target, payload) {
-    if (target.deferred || target.replied) return target.editReply(payload);
+    if (target.deferred || target.replied) return target.editReply(target.gameReplay ? { ...payload, content: null, attachments: [] } : payload);
     if (typeof target.update === 'function') return target.update(payload).then(() => target.fetchReply());
     return target.reply(payload);
 }
@@ -2325,6 +2302,7 @@ async function startMemoryGame(target, language='ar') {
 }
 
 function respondGameStatus(target, content) {
+    if (target.gameReplay) return target.followUp({ content, ephemeral: true }).then(() => null);
     if (target.deferred || target.replied) return target.editReply({content,embeds:[],components:[]});
     return typeof target.update === 'function' ? target.update({content,embeds:[],components:[]}) : target.reply(content);
 }
@@ -2489,7 +2467,8 @@ async function handleGameButton(interaction) {
     if (parts[0] === 'ys_game_replay') {
         const [, gameId, categoryId, ownerId] = parts;
         if (ownerId !== 'all' && interaction.user.id !== ownerId) return interaction.reply({ content: 'هذه الجولة لعضو آخر.', ephemeral: true });
-        await interaction.deferReply();
+        await interaction.deferUpdate();
+        interaction.gameReplay = true;
         return launchGameTarget(interaction, gameId, categoryId);
     }
     if (parts[0].startsWith('ys_game_duel_')) return handleGroupDuel(interaction, parts);
