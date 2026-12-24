@@ -531,6 +531,7 @@ async function processDashboardAutomations() {
         const settings = await loadGuildSettings(guild.id).catch(() => null);
         if (!settings) continue;
         const advanced = settings.advancedSettings || {};
+        await syncGameHub(guild, settings).catch((error) => console.error('Games hub update failed:', error.message));
         const data = guildState(guild.id);
         let changed = false;
 
@@ -1817,6 +1818,226 @@ async function submitPoll(interaction) {
     await interaction.editReply(`تم نشر التصويت: ${poll}`);
 }
 
+const gameRoundInfo = new Map();
+const gameLobbies = new Map();
+const gameDuels = new Map();
+const gameHubSyncTimes = new Map();
+
+function rememberGameRound(message, gameId, categoryId, ownerId, participants) {
+    if (!message?.id) return;
+    gameRoundInfo.set(message.id, { gameId, categoryId, ownerId, participants });
+    const timer = setTimeout(() => gameRoundInfo.delete(message.id), 10 * 60 * 1000);
+    timer.unref?.();
+}
+function gameReplayRow(messageId) {
+    const round = gameRoundInfo.get(messageId);
+    if (!round) return [];
+    const en = round.language === "en";
+    return [new ActionRowBuilder().addComponents(new ButtonBuilder()
+        .setCustomId("ys_game_replay:" + round.gameId + ":" + round.categoryId + ":" + round.ownerId)
+        .setLabel(en ? "Play again" : "إعادة اللعب").setStyle(ButtonStyle.Primary))];
+}
+
+function gameHubPayload(settings) {
+    const language = gameLanguage(settings), en = language === "en";
+    const embed = new EmbedBuilder().setColor(0x35cdb7)
+        .setTitle(en ? "YS-Bot Games Lounge" : "مركز ألعاب YS-Bot")
+        .setDescription(en ? "Choose a category below. Start a game, invite friends and replay with a button." : "اختار قسمًا من الأزرار بالأسفل. ابدأ لعبة، اجمع أصحابك وأعد الجولة بضغطة واحدة.")
+        .setFooter({ text: "YS-Bot Games • Game Lounge" });
+    const row = new ActionRowBuilder().addComponents(GAME_CATEGORIES.map((category, index) =>
+        new ButtonBuilder().setCustomId("ys_game_hub:" + category.id)
+            .setLabel(gameLabel(category, "name", language))
+            .setStyle([ButtonStyle.Primary, ButtonStyle.Secondary, ButtonStyle.Success][index])));
+    return { embeds: [embed], components: [row], allowedMentions: { parse: [] } };
+}
+async function syncGameHub(guild, settings) {
+    if (!settings.advancedSettings) return;
+    const advanced = settings.advancedSettings;
+    const channelId = String(advanced.gameHubChannelId || "").trim();
+    const data = guildState(guild.id);
+    const validChannel = /^\d{17,20}$/.test(channelId);
+    if (data.gameHub && (advanced.gamesEnabled === false || !channelId || (validChannel && data.gameHub.channelId !== channelId))) {
+        const previousChannel = await guild.channels.fetch(data.gameHub.channelId).catch(() => null);
+        if (!previousChannel?.isTextBased()) return;
+        let previous;
+        try { previous = await previousChannel.messages.fetch(data.gameHub.messageId); }
+        catch (error) { if (Number(error.code) !== 10008) return; }
+        if (previous?.author.id === client.user.id) await previous.edit({ content: "أُغلقت لوحة الألعاب في هذا الروم.", embeds: [], components: [] });
+        delete data.gameHub; saveBotState(); gameHubSyncTimes.delete(guild.id);
+    }
+    if (advanced.gamesEnabled === false || !validChannel) return;
+    const allowed = String(advanced.gameChannelIds || "").split(/[\s,]+/).filter(Boolean);
+    if (allowed.length && !allowed.includes(channelId)) return;
+    const signature = channelId + ":" + gameLanguage(settings);
+    const recent = gameHubSyncTimes.get(guild.id);
+    if (recent?.signature === signature && Date.now() - recent.at < 10 * 60 * 1000) return;
+    const channel = await guild.channels.fetch(channelId).catch(() => null);
+    if (!channel?.isTextBased() || !channel.send) return;
+    let message = null;
+    if (data.gameHub?.channelId === channelId && data.gameHub.messageId) {
+        try { message = await channel.messages.fetch(data.gameHub.messageId); }
+        catch (error) { if (Number(error.code) !== 10008) return; }
+    }
+    if (message && message.author.id !== client.user.id) return;
+    if (message && recent?.signature !== signature) await message.edit(gameHubPayload(settings));
+    else if (!message) {
+        message = await channel.send(gameHubPayload(settings));
+        data.gameHub = { channelId, messageId: message.id };
+        saveBotState();
+    }
+    gameHubSyncTimes.set(guild.id, { signature, at: Date.now() });
+}
+
+async function showGameHubCategory(interaction, categoryId) {
+    await interaction.deferReply({ ephemeral: true });
+    const settings = await loadGuildSettings(interaction.guildId);
+    const advanced = settings.advancedSettings || {}, language = gameLanguage(settings), en = language === "en";
+    const category = GAME_CATEGORIES.find((item) => item.id === categoryId);
+    const allowed = String(advanced.gameChannelIds || "").split(/[\s,]+/).filter(Boolean);
+    if (!advanced.gamesEnabled || !category || (allowed.length && !allowed.includes(interaction.channelId)))
+        return interaction.editReply(en ? "Games are unavailable here." : "الألعاب غير متاحة هنا حاليًا.");
+    const games = getGameMenuOptions(advanced).filter((game) => game.categories.includes(categoryId));
+    if (!games.length) return interaction.editReply(en ? "No games available in this category." : "لا توجد ألعاب متاحة في هذا القسم.");
+    const menu = new StringSelectMenuBuilder().setCustomId("ys_games_hub_pick:" + categoryId + ":" + interaction.user.id)
+        .setPlaceholder(en ? "Choose a game" : "اختار لعبة")
+        .addOptions(games.map((game) => ({ label: gameLabel(game, "name", language), description: gameLabel(game, "description", language).slice(0, 100), value: game.id })));
+    const embed = new EmbedBuilder().setColor(0x35cdb7).setTitle(gameLabel(category, "name", language))
+        .setDescription(games.map((game) => "• **" + gameLabel(game, "name", language) + "** — " + gameLabel(game, "description", language)).join("\n"));
+    return interaction.editReply({ embeds: [embed], components: [new ActionRowBuilder().addComponents(menu)] });
+}
+
+async function selectGameHubGame(interaction) {
+    const [, categoryId, ownerId] = interaction.customId.split(":");
+    if (interaction.user.id !== ownerId) return interaction.reply({ content: "هذه القائمة لعضو آخر.", ephemeral: true });
+    await interaction.deferReply();
+    return launchGameTarget(interaction, interaction.values[0], categoryId);
+}
+
+function gameDuelRows(board) {
+    return [0, 1, 2].map((row) => new ActionRowBuilder().addComponents([0, 1, 2].map((col) => {
+        const index = row * 3 + col;
+        return new ButtonBuilder().setCustomId("ys_game_duel_ttt:" + index).setLabel(board[index] || "·")
+            .setStyle(board[index] === "X" ? ButtonStyle.Success : board[index] === "O" ? ButtonStyle.Primary : ButtonStyle.Secondary)
+            .setDisabled(Boolean(board[index]));
+    })));
+}
+function duelEmbed(duel, description) {
+    return new EmbedBuilder().setColor(0x35cdb7).setTitle(duel.gameId === "ttt" ? (duel.en ? "Tic-Tac-Toe · Duel" : "إكس أو · مواجهة") : (duel.en ? "Rock Paper Scissors · Duel" : "حجر ورقة مقص · مواجهة"))
+        .setDescription(description).setFooter({ text: "YS-Bot Games" });
+}
+async function startGroupDuel(target, gameId, language) {
+    const players = [...(target.gameParticipants || [])].slice(0, 2), en = language === "en";
+    if (players.length < 2) return respondGameStatus(target, en ? "Two players are required." : "تحتاج المواجهة لاعبين.");
+    const duel = { gameId, players, en, board: Array(9).fill(null), turn: 0, choices: new Map() };
+    const description = gameId === "ttt"
+        ? "<@" + players[0] + "> (X) · <@" + players[1] + "> (O)\n" + (en ? "Turn: " : "الدور: ") + "<@" + players[0] + ">"
+        : (en ? "Both players choose privately." : "كل لاعب يختار حركته بشكل خاص.") + "\n<@" + players[0] + "> · <@" + players[1] + ">";
+    const components = gameId === "ttt" ? gameDuelRows(duel.board) : [new ActionRowBuilder().addComponents(
+        ...[["rock", en ? "Rock" : "حجر"], ["paper", en ? "Paper" : "ورقة"], ["scissors", en ? "Scissors" : "مقص"]].map(([key, label]) =>
+            new ButtonBuilder().setCustomId("ys_game_duel_rps:" + key).setLabel(label).setStyle(ButtonStyle.Secondary)))];
+    const message = await deliverGamePayload(target, { embeds: [duelEmbed(duel, description)], components, allowedMentions: { parse: [] } });
+    duel.timer = setTimeout(() => {
+        if (!gameDuels.delete(message.id)) return;
+        const embed = duelEmbed(duel, en ? "Time is up." : "انتهى وقت المواجهة.");
+        void message.edit({ embeds: [embed], components: gameReplayRow(message.id), allowedMentions: { parse: [] } }).catch(() => {});
+    }, 90000);
+    duel.timer.unref?.(); gameDuels.set(message.id, duel);
+    return message;
+}
+async function handleGroupDuel(interaction, parts) {
+    const duel = gameDuels.get(interaction.message.id);
+    if (!duel) return interaction.reply({ content: "انتهت المواجهة.", ephemeral: true });
+    const player = duel.players.indexOf(interaction.user.id);
+    if (player < 0) return interaction.reply({ content: "هذه المواجهة للاعبين المشاركين فقط.", ephemeral: true });
+    if (parts[0] === "ys_game_duel_ttt") {
+        const index = Number(parts[1]);
+        if (player !== duel.turn || !Number.isInteger(index) || index < 0 || index > 8 || duel.board[index])
+            return interaction.reply({ content: "انتظر دورك أو اختار مربعًا فارغًا.", ephemeral: true });
+        duel.board[index] = player === 0 ? "X" : "O";
+        const result = ticTacToeWinner(duel.board);
+        if (result) {
+            clearTimeout(duel.timer); gameDuels.delete(interaction.message.id);
+            const text = result === "draw" ? (duel.en ? "Draw!" : "تعادل!") : (duel.en ? "Winner: " : "الفائز: ") + "<@" + duel.players[result === "X" ? 0 : 1] + ">";
+            return interaction.update({ embeds: [duelEmbed(duel, text)], components: gameReplayRow(interaction.message.id), allowedMentions: { parse: [] } });
+        }
+        duel.turn = 1 - duel.turn;
+        const embed = duelEmbed(duel, (duel.en ? "Turn: " : "الدور: ") + "<@" + duel.players[duel.turn] + ">");
+        return interaction.update({ embeds: [embed], components: gameDuelRows(duel.board), allowedMentions: { parse: [] } });
+    }
+    if (parts[0] === "ys_game_duel_rps") {
+        if (duel.choices.has(player)) return interaction.reply({ content: "اخترت حركتك بالفعل.", ephemeral: true });
+        const choice = parts[1];
+        if (!["rock", "paper", "scissors"].includes(choice)) return interaction.reply({ content: "اختيار غير صالح.", ephemeral: true });
+        duel.choices.set(player, choice);
+        await interaction.reply({ content: duel.en ? "Choice recorded." : "تم تسجيل حركتك.", ephemeral: true });
+        if (duel.choices.size < 2) return;
+        clearTimeout(duel.timer); gameDuels.delete(interaction.message.id);
+        const first = duel.choices.get(0), second = duel.choices.get(1);
+        const winner = first === second ? -1 : ({ rock: "scissors", paper: "rock", scissors: "paper" }[first] === second ? 0 : 1);
+        const labels = duel.en ? { rock: "Rock", paper: "Paper", scissors: "Scissors" } : { rock: "حجر", paper: "ورقة", scissors: "مقص" };
+        const text = "<@" + duel.players[0] + ">: " + labels[first] + "\n<@" + duel.players[1] + ">: " + labels[second] + "\n" +
+            (winner < 0 ? (duel.en ? "Draw!" : "تعادل!") : (duel.en ? "Winner: " : "الفائز: ") + "<@" + duel.players[winner] + ">");
+        return interaction.message.edit({ embeds: [duelEmbed(duel, text)], components: gameReplayRow(interaction.message.id), allowedMentions: { parse: [] } });
+    }
+}
+
+function lobbyPayload(lobby) {
+    const en = lobby.language === "en";
+    const embed = new EmbedBuilder().setColor(0x35cdb7)
+        .setTitle(en ? "Group game lobby" : "تجهيز الجولة الجماعية")
+        .setDescription((en ? "Game: **" : "اللعبة: **") + gameLabel(GAME_OPTIONS.find((game) => game.id === lobby.gameId), "name", lobby.language) +
+            (en ? "**\nJoin before the round starts in 20 seconds." : "**\nانضم قبل بداية الجولة خلال 20 ثانية."))
+        .addFields({ name: en ? "Participants" : "المشاركون", value: [...lobby.players].slice(0, 12).map((id) => "<@" + id + ">").join(" · ") + (lobby.players.size > 12 ? " +" + (lobby.players.size - 12) : "") })
+        .setFooter({ text: (en ? "Players: " : "اللاعبون: ") + lobby.players.size });
+    const row = new ActionRowBuilder().addComponents(
+        new ButtonBuilder().setCustomId("ys_game_lobby_join:" + lobby.id).setLabel(en ? "Join / leave" : "انضم / غادر").setStyle(ButtonStyle.Secondary),
+        new ButtonBuilder().setCustomId("ys_game_lobby_start:" + lobby.id).setLabel(en ? "Start now" : "ابدأ الآن").setStyle(ButtonStyle.Success),
+        new ButtonBuilder().setCustomId("ys_game_lobby_cancel:" + lobby.id).setLabel(en ? "Cancel" : "إلغاء").setStyle(ButtonStyle.Danger));
+    return { embeds: [embed], components: [row], allowedMentions: { parse: [] } };
+}
+async function startGroupLobby(target, gameId, language) {
+    const host = target.user || target.author;
+    const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 9);
+    const lobby = { id, host, gameId, language, players: new Set([host.id]), maxPlayers: ["ttt", "rps"].includes(gameId) ? 2 : Infinity };
+    lobby.message = await deliverGamePayload(target, lobbyPayload(lobby));
+    gameLobbies.set(id, lobby);
+    lobby.timer = setTimeout(() => { void beginGroupLobby(lobby).catch(() => {}); }, 20000);
+    lobby.timer.unref?.();
+    return lobby.message;
+}
+async function beginGroupLobby(lobby) {
+    if (!gameLobbies.delete(lobby.id)) return;
+    clearTimeout(lobby.timer);
+    const message = lobby.message;
+    if (lobby.players.size < 2) {
+        return message.edit({ content: lobby.language === "en" ? "At least two players are required." : "لم ينضم لاعب آخر. أعد المحاولة من لوحة الألعاب.", embeds: [], components: [] });
+    }
+    const target = { guild: message.guild, channel: message.channel, channelId: message.channelId, author: lobby.host,
+        deferred: true, gameParticipants: new Set(lobby.players), editReply: (payload) => message.edit(payload) };
+    try { await launchGameTarget(target, lobby.gameId, "group", { skipLobby: true, skipCooldown: true }); }
+    catch { await message.edit({ content: lobby.language === "en" ? "Could not start the round." : "تعذر بدء الجولة.", embeds: [], components: [] }).catch(() => {}); }
+}
+async function handleGroupLobby(interaction, action, id) {
+    const lobby = gameLobbies.get(id);
+    if (!lobby) return interaction.reply({ content: "انتهت فترة التجهيز.", ephemeral: true });
+    if (action === "join") {
+        if (!lobby.players.has(interaction.user.id) && lobby.players.size >= lobby.maxPlayers) return interaction.reply({ content: "اكتمل عدد اللاعبين.", ephemeral: true });
+        if (interaction.user.id !== lobby.host.id) {
+            if (lobby.players.has(interaction.user.id)) lobby.players.delete(interaction.user.id);
+            else lobby.players.add(interaction.user.id);
+        }
+        return interaction.update(lobbyPayload(lobby));
+    }
+    if (interaction.user.id !== lobby.host.id) return interaction.reply({ content: "صاحب الجولة يقدر يبدأها أو يلغيها.", ephemeral: true });
+    if (action === "start" && lobby.players.size < 2) return interaction.reply({ content: "انتظر انضمام لاعب آخر أولًا.", ephemeral: true });
+    await interaction.deferUpdate();
+    if (action === "cancel") {
+        gameLobbies.delete(id); clearTimeout(lobby.timer);
+        return lobby.message.edit({ content: lobby.language === "en" ? "Lobby cancelled." : "أُلغيت الجولة.", embeds: [], components: [] });
+    }
+    return beginGroupLobby(lobby);
+}
+
 const GAME_OPTIONS = [
     { id:'trivia', flag:'gamesTriviaEnabled', name:'معلومات عامة', nameEn:'General Knowledge', description:'سباق أسئلة سريع بين أعضاء السيرفر', descriptionEn:'Race other members to answer a quick quiz', command:'quiz', categories:['group','solo'] },
     { id:'picture', flag:'gamesPictureGuessEnabled', name:'خمّن الرسمة', nameEn:'Guess the Drawing', description:'خمن رسمة YS المصنوعة خصيصًا للعبة', descriptionEn:'Guess original artwork drawn for the game', command:'picture', categories:['group','solo'] },
@@ -1825,9 +2046,9 @@ const GAME_OPTIONS = [
     { id:'riddle', flag:'gamesRiddleEnabled', name:'الألغاز', nameEn:'Riddles', description:'حل لغزًا قبل بقية الأعضاء', descriptionEn:'Solve a riddle before the other players', command:'riddle', categories:['group','solo'] },
     { id:'math', flag:'gamesMathEnabled', name:'الحساب السريع', nameEn:'Quick Math', description:'أسرع إجابة صحيحة تكسب الجولة', descriptionEn:'The fastest correct answer wins', command:'mathgame', categories:['group','solo'] },
     { id:'memory', flag:'gamesMemoryEnabled', name:'الذاكرة البصرية', nameEn:'Visual Memory', description:'احفظ نمط الألوان المرسوم ثم أعده', descriptionEn:'Memorize and repeat the illustrated color sequence', command:'memory', categories:['solo'] },
-    { id:'rps', flag:'gamesRpsEnabled', name:'حجر ورقة مقص', nameEn:'Rock Paper Scissors', description:'تحدّ البوت بجولة سريعة', descriptionEn:'Challenge the bot to a quick round', command:'rps', categories:['bot'] },
+    { id:'rps', flag:'gamesRpsEnabled', name:'حجر ورقة مقص', nameEn:'Rock Paper Scissors', description:'تحدّ البوت أو لاعبًا آخر', descriptionEn:'Challenge the bot or another player', command:'rps', categories:['bot','group'] },
     { id:'dice', flag:'gamesDiceEnabled', name:'تحدي النرد', nameEn:'Dice Challenge', description:'توقّع نتيجة رمية البوت', descriptionEn:'Predict the bot’s dice roll', command:'dice', categories:['bot'] },
-    { id:'ttt', flag:'gamesTicTacToeEnabled', name:'إكس أو', nameEn:'Tic-Tac-Toe', description:'العب إكس أو ضد البوت', descriptionEn:'Play tic-tac-toe against the bot', command:'tictactoe', categories:['bot'] },
+    { id:'ttt', flag:'gamesTicTacToeEnabled', name:'إكس أو', nameEn:'Tic-Tac-Toe', description:'العب إكس أو ضد البوت', descriptionEn:'Play tic-tac-toe against the bot', command:'tictactoe', categories:['bot','group'] },
     { id:'emoji', flag:'gamesEmojiPuzzleEnabled', name:'لغز الإيموجي', nameEn:'Emoji Puzzle', description:'خمن العبارة من مجموعة إيموجي', descriptionEn:'Guess the phrase represented by emojis', command:'emojipuzzle', categories:['group','solo'] },
     { id:'truefalse', flag:'gamesTrueFalseEnabled', name:'صح أو خطأ', nameEn:'True or False', description:'اختبر معلوماتك في جولة سريعة', descriptionEn:'Test what you know in a quick round', command:'truefalse', categories:['group','solo'] },
     { id:'geography', flag:'gamesGeographyEnabled', name:'تحدي العواصم', nameEn:'Capital Cities', description:'اختر عاصمة الدولة الصحيحة', descriptionEn:'Choose the correct capital city', command:'capitals', categories:['group','solo'] },
@@ -1858,7 +2079,7 @@ function gameLabel(item, field, language) {
 }
 
 function getGameMenuOptions(advanced) {
-    return GAME_OPTIONS;
+    return advanced.gamesEnabled === false ? [] : GAME_OPTIONS.filter((game) => advanced[game.flag] !== false);
 }
 
 async function showGamesMenu(interaction, settings) {
@@ -1991,7 +2212,7 @@ function questionGame(target, title, prompt, choices, answer, {group=false,artwo
             const correctText=choices[correct];
             const result=EmbedBuilder.from(embed).setColor(0x526174).setDescription(`${prompt}\n\n${language==='en'?`⏰ Time is up. The answer was **${correctText}**.`:`⏰ انتهى الوقت. الإجابة الصحيحة: **${correctText}**.`}`);
             const endedRows=[row].map((actionRow)=>ActionRowBuilder.from(actionRow).setComponents(actionRow.components.map((component,index)=>ButtonBuilder.from(component).setDisabled(true).setStyle(index===correct?ButtonStyle.Success:ButtonStyle.Secondary))));
-            await message.edit({embeds:[result],components:endedRows}).catch(()=>{});
+            await message.edit({embeds:[result],components:[...endedRows, ...gameReplayRow(message.id)]}).catch(()=>{});
         });
         return message;
     });
@@ -2008,12 +2229,12 @@ async function startTypingGame(target, language='ar', group=false) {
         .setDescription(`${language==='en'?'Type this phrase exactly:':'اكتب العبارة التالية كما هي:'}\n\n> **${phrase}**\n\n${language==='en'?'The first correct message wins!':'أول رسالة صحيحة تفوز!'}`)
         .setFooter({text:group?(language==='en'?'Open to everyone':'مفتوح للجميع'):(language==='en'?'Only your answer counts':'تُحتسب إجابتك فقط')});
     const message=await deliverGamePayload(target,{embeds:[embed],components:[]});
-    const collector=message.channel.createMessageCollector({time:45000,filter:(candidate)=>candidate.content.trim()===phrase&&(!group?candidate.author.id===user.id:true)});
+    const collector=message.channel.createMessageCollector({time:45000,filter:(candidate)=>candidate.content.trim()===phrase&&(!group?candidate.author.id===user.id:(!target.gameParticipants || target.gameParticipants.has(candidate.author.id)))});
     collector.on('collect',async(candidate)=>{
         collector.stop('winner');
-        await message.edit({embeds:[embed.setDescription(language==='en'?`🏁 ${candidate.author} typed it first!`:`🏁 ${candidate.author} كتبها أولًا!`)],components:[]}).catch(()=>{});
+        await message.edit({embeds:[embed.setDescription(language==='en'?`🏁 ${candidate.author} typed it first!`:`🏁 ${candidate.author} كتبها أولًا!`)],components:gameReplayRow(message.id)}).catch(()=>{});
     });
-    collector.on('end',async(_,reason)=>{if(reason==='time')await message.edit({embeds:[embed.setDescription(language==='en'?`Time is up. The phrase was: **${phrase}**`:`انتهى الوقت. العبارة كانت: **${phrase}**`)],components:[]}).catch(()=>{});});
+    collector.on('end',async(_,reason)=>{if(reason==='time')await message.edit({embeds:[embed.setDescription(language==='en'?`Time is up. The phrase was: **${phrase}**`:`انتهى الوقت. العبارة كانت: **${phrase}**`)],components:gameReplayRow(message.id)}).catch(()=>{});});
     return message;
 }
 
@@ -2057,15 +2278,16 @@ async function startTicTacToe(target, language='ar') {
         if (!result) { board[chooseTicTacToeMove(board)]='O'; result=ticTacToeWinner(board); }
         const status=en?(result==='X'?'You win! Great round 🎉':result==='O'?'The bot wins this time 🤖':result==='draw'?'It’s a draw! 🤝':'Your turn — you are X'):(result==='X'?'فزت! جولة حلوة 🎉':result==='O'?'فاز البوت هالمرة 🤖':result==='draw'?'تعادل! جولة متوازنة 🤝':'دورك — أنت X');
         embed.setDescription(status);
-        await button.update({ embeds:[embed], components:ticTacToeRows(board, user.id, Boolean(result)) });
+        await button.update({ embeds:[embed], components:[...ticTacToeRows(board, user.id, Boolean(result)), ...(result ? gameReplayRow(message.id) : [])] });
         if (result) collector.stop('finished');
     });
     collector.on('end', async (_, reason) => {
         if (reason === 'time') {
             embed.setDescription(en?'Time is up. Use /games to start a new game.':'انتهى وقت الجولة. استخدم /games لبدء لعبة جديدة.');
-            await message.edit({ embeds:[embed], components:ticTacToeRows(board, user.id, true) }).catch(()=>{});
+            await message.edit({ embeds:[embed], components:[...ticTacToeRows(board, user.id, true), ...gameReplayRow(message.id)] }).catch(()=>{});
         }
     });
+    return message;
 }
 
 async function startMemoryGame(target, language='ar') {
@@ -2086,19 +2308,20 @@ async function startMemoryGame(target, language='ar') {
         const chosen=Number(button.customId.split(':')[2]);
         if (chosen!==sequence[progress]) {
             embed.setDescription(en?`The sequence was: ${sequence.map((index)=>colors[index].name).join(' → ')}\n\nClose! Try another round.`:`التسلسل الصحيح كان: ${sequence.map((index)=>colors[index].name).join(' ← ')}\n\nقريب! جرّب مرة ثانية.`);
-            await button.update({ embeds:[embed], components:[] });
+            await button.update({ embeds:[embed], components:gameReplayRow(message.id) });
             collector.stop('finished'); return;
         }
         progress++;
         if (progress===sequence.length) {
             embed.setDescription(en?'Great memory! You repeated the full sequence **4 / 4** ✨':'ذاكرتك قوية! حفظت التسلسل كاملًا **4 / 4** ✨');
-            await button.update({ embeds:[embed], components:[] });
+            await button.update({ embeds:[embed], components:gameReplayRow(message.id) });
             collector.stop('finished'); return;
         }
         embed.setDescription(en?`Nice, keep going.\n\nProgress: **${progress} / 4**`:`ممتاز، كمل التسلسل.\n\nالتقدم: **${progress} / 4**`);
         await button.update({ embeds:[embed], components:[colorButtons()] });
     });
-    collector.on('end',async(_,reason)=>{ if(reason==='time'){embed.setDescription(en?`Time is up. Sequence: ${sequence.map((index)=>colors[index].name).join(' → ')}`:`انتهى وقت اللعبة. التسلسل كان: ${sequence.map((index)=>colors[index].name).join(' ← ')}`); await message.edit({embeds:[embed],components:[]}).catch(()=>{});} });
+    collector.on('end',async(_,reason)=>{ if(reason==='time'){embed.setDescription(en?`Time is up. Sequence: ${sequence.map((index)=>colors[index].name).join(' → ')}`:`انتهى وقت اللعبة. التسلسل كان: ${sequence.map((index)=>colors[index].name).join(' ← ')}`); await message.edit({embeds:[embed],components:gameReplayRow(message.id)}).catch(()=>{});} });
+    return message;
 }
 
 function respondGameStatus(target, content) {
@@ -2106,7 +2329,18 @@ function respondGameStatus(target, content) {
     return typeof target.update === 'function' ? target.update({content,embeds:[],components:[]}) : target.reply(content);
 }
 
-async function launchGameTarget(target, gameId, categoryId) {
+async function launchGameTarget(target, gameId, categoryId, options = {}) {
+    const language = target.guild ? gameLanguage(await loadGuildSettings(target.guild.id)) : 'ar';
+    const message = await runGameTarget(target, gameId, categoryId, options);
+    if (message?.id && (categoryId !== 'group' || options.skipLobby)) {
+        const owner = target.user || target.author;
+        rememberGameRound(message, gameId, categoryId, categoryId === 'group' ? 'all' : owner.id, target.gameParticipants);
+        const round = gameRoundInfo.get(message.id);
+        if (round) round.language = language;
+    }
+    return message;
+}
+async function runGameTarget(target, gameId, categoryId, options = {}) {
     const guild=target.guild;
     const user=target.user||target.author;
     const channelId=target.channelId||target.channel?.id;
@@ -2114,17 +2348,19 @@ async function launchGameTarget(target, gameId, categoryId) {
     const settings=await loadGuildSettings(guild.id);
     const advanced=settings.advancedSettings||{};
     const language=gameLanguage(advanced), en=language==='en';
-    const game=GAME_OPTIONS.find((item)=>item.id===gameId);
+    const game=getGameMenuOptions(advanced).find((item)=>item.id===gameId);
     if (!game||!game.categories.includes(categoryId)) return respondGameStatus(target,en?'This game is unavailable in this category.':'هذه اللعبة غير متاحة بهذا القسم.');
     const allowedChannels=String(advanced.gameChannelIds||'').split(/[\s,]+/).filter(Boolean);
     if (allowedChannels.length&&!allowedChannels.includes(channelId)) return respondGameStatus(target,`${en?'Games are only available in:':'الألعاب متاحة في:'} ${allowedChannels.map((id)=>`<#${id}>`).join(' ')}`);
     const cooldownMs=Math.max(0,Number(advanced.gamesCooldownSeconds??8))*1000;
     const cooldownKey=`${guild.id}:${user.id}`;
-    const remaining=cooldownMs-(Date.now()-(gameCooldowns.get(cooldownKey)||0));
+    const remaining=options.skipCooldown ? 0 : cooldownMs-(Date.now()-(gameCooldowns.get(cooldownKey)||0));
     if (remaining>0) return respondGameStatus(target,en?`Wait ${Math.ceil(remaining/1000)} seconds before starting another game.`:`استنى ${Math.ceil(remaining/1000)} ثواني قبل ما تبدأ لعبة ثانية.`);
-    const startedAt=Date.now();gameCooldowns.set(cooldownKey,startedAt);
+    const startedAt=Date.now();if (!options.skipCooldown) gameCooldowns.set(cooldownKey,startedAt);
     if(cooldownMs){const timer=setTimeout(()=>{if(gameCooldowns.get(cooldownKey)===startedAt)gameCooldowns.delete(cooldownKey);},cooldownMs);timer.unref?.();}
     const group=categoryId==='group';
+    if (group && !options.skipLobby) return startGroupLobby(target, gameId, language);
+    if (group && ['ttt', 'rps'].includes(game.id)) return startGroupDuel(target, game.id, language);
     if(game.id==='memory')return startMemoryGame(target,language);
     if(game.id==='ttt')return startTicTacToe(target,language);
     if(game.id==='rps'){
@@ -2245,22 +2481,32 @@ async function launchPrefixGame(message,game) {
 
 async function handleGameButton(interaction) {
     const parts=interaction.customId.split(':');
+    if (parts[0] === 'ys_game_hub') {
+        if (!interaction.guildId) return interaction.reply({ content: 'الألعاب داخل السيرفر فقط.', ephemeral: true });
+        return showGameHubCategory(interaction, parts[1]);
+    }
+    if (parts[0].startsWith('ys_game_lobby_')) return handleGroupLobby(interaction, parts[0].slice('ys_game_lobby_'.length), parts[1]);
+    if (parts[0] === 'ys_game_replay') {
+        const [, gameId, categoryId, ownerId] = parts;
+        if (ownerId !== 'all' && interaction.user.id !== ownerId) return interaction.reply({ content: 'هذه الجولة لعضو آخر.', ephemeral: true });
+        await interaction.deferReply();
+        return launchGameTarget(interaction, gameId, categoryId);
+    }
+    if (parts[0].startsWith('ys_game_duel_')) return handleGroupDuel(interaction, parts);
     if ((parts[0]==='ys_game_memory' || parts[0]==='ys_game_ttt') && interaction.user.id!==parts[1]) {
         return interaction.reply({content:'هاي الجولة لشخص ثاني، افتح /games والعب جولتك.',ephemeral:true});
     }
     if (parts[0]==='ys_game_answer') {
         const [,ownerId,correctIndex,chosenIndex]=parts;
         if (ownerId!=='all'&&interaction.user.id!==ownerId) return interaction.reply({content:'هاي الجولة لشخص ثاني، افتح /games والعب جولتك.',ephemeral:true});
+        const round = gameRoundInfo.get(interaction.message.id);
+        if (round?.participants && !round.participants.has(interaction.user.id)) return interaction.reply({content:'انضم إلى الجولة من لوحة التجهيز أولًا.',ephemeral:true});
         const correct=Number(correctIndex)===Number(chosenIndex);
-        if(ownerId==='all'&&!correct){
-            const embed=EmbedBuilder.from(interaction.message.embeds[0]).setFooter({text:`${interaction.user.username} جرّب إجابة ثانية — لسا التحدي مفتوح`});
-            const rows=interaction.message.components.map((row)=>ActionRowBuilder.from(row).setComponents(row.components.map((component)=>ButtonBuilder.from(component).setDisabled(component.customId===interaction.customId))));
-            return interaction.update({embeds:[embed],components:rows});
-        }
-        const embed=EmbedBuilder.from(interaction.message.embeds[0]).setColor(0x23b887).setFooter({text:ownerId==='all'?`أسرع إجابة صحيحة: ${interaction.user.username} 🎉`:'إجابة صحيحة! أحسنت 🎉'});
+        if (ownerId === 'all' && !correct) return interaction.reply({content:'إجابة غير صحيحة، جرّب مرة ثانية.',ephemeral:true});
+        const embed=EmbedBuilder.from(interaction.message.embeds[0]).setColor(correct ? 0x23b887 : 0xd97757).setFooter({text:ownerId==='all'?'أسرع إجابة صحيحة: '+interaction.user.username:(correct ? 'إجابة صحيحة! أحسنت' : 'إجابة غير صحيحة، الإجابة الصحيحة موضحة بالأخضر')});
         const rows=interaction.message.components.map((row)=>ActionRowBuilder.from(row).setComponents(row.components.map((component)=>ButtonBuilder.from(component).setDisabled(true).setStyle(Number(component.customId.split(':')[3])===Number(correctIndex)?ButtonStyle.Success:ButtonStyle.Secondary))));
         gameAnswerCollectors.get(interaction.message.id)?.stop('answered');
-        return interaction.update({embeds:[embed],components:rows});
+        return interaction.update({embeds:[embed],components:[...rows, ...gameReplayRow(interaction.message.id)]});
     }
     if (parts[0]==='ys_game_rps') {
         const [,ownerId,choice]=parts;
@@ -2271,7 +2517,7 @@ async function handleGameButton(interaction) {
         const result=choice===bot?'draw':(choice==='rock'&&bot==='scissors')||(choice==='paper'&&bot==='rock')||(choice==='scissors'&&bot==='paper')?'win':'lose';
         const outcome=en?(result==='draw'?'It’s a draw!':result==='win'?'You beat the bot! 🎉':'The bot wins this time 🤖'):(result==='draw'?'تعادل!':result==='win'?'فزت على البوت! 🎉':'البوت فاز هالمرة 🤖');
         const embed=EmbedBuilder.from(interaction.message.embeds[0]).setDescription(en?`You: **${labels[choice]}**\nBot: **${labels[bot]}**\n\n${outcome}`:`أنت: **${labels[choice]}**\nالبوت: **${labels[bot]}**\n\n${outcome}`);
-        return interaction.update({embeds:[embed],components:interaction.message.components.map((row)=>ActionRowBuilder.from(row).setComponents(row.components.map((component)=>ButtonBuilder.from(component).setDisabled(true))))});
+        return interaction.update({embeds:[embed],components:gameReplayRow(interaction.message.id)});
     }
     if (parts[0]==='ys_game_dice') {
         const [,ownerId,guess]=parts;
@@ -2280,7 +2526,7 @@ async function handleGameButton(interaction) {
         const roll=1+Math.floor(Math.random()*6), actual=roll<=3?'low':'high';
         const result=guess===actual;
         const embed=EmbedBuilder.from(interaction.message.embeds[0]).setDescription(en?`The roll is **${roll}** 🎲\n\n${result?'Good prediction! 🎉':'Not this time. Try another round!'}`:`طلعت النتيجة **${roll}** 🎲\n\n${result?'توقّعك صح! 🎉':'ما زبطت هالمرة، جرّب جولة ثانية!'}`);
-        return interaction.update({embeds:[embed],components:interaction.message.components.map((row)=>ActionRowBuilder.from(row).setComponents(row.components.map((component)=>ButtonBuilder.from(component).setDisabled(true))))});
+        return interaction.update({embeds:[embed],components:gameReplayRow(interaction.message.id)});
     }
     if (parts[0]==='ys_game_coin') {
         const [,ownerId,guess]=parts;
@@ -2289,7 +2535,7 @@ async function handleGameButton(interaction) {
         const face=en?(result==='heads'?'Heads':'Tails'):(result==='heads'?'صورة':'كتابة');
         const description=en?`The coin landed on **${face}**.\n\n${won?'You guessed right! 🎉':'Not this time—try again!'}`:`طلعت العملة **${face}**.\n\n${won?'توقّعك صح! 🎉':'ما زبطت هالمرة، جرّب مرة ثانية!'}`;
         const embed=EmbedBuilder.from(interaction.message.embeds[0]).setDescription(description);
-        return interaction.update({embeds:[embed],components:interaction.message.components.map((row)=>ActionRowBuilder.from(row).setComponents(row.components.map((component)=>ButtonBuilder.from(component).setDisabled(true))))});
+        return interaction.update({embeds:[embed],components:gameReplayRow(interaction.message.id)});
     }
     if (parts[0]==='ys_game_higherlower') {
         const [,ownerId,currentText,guess]=parts;
@@ -2298,7 +2544,7 @@ async function handleGameButton(interaction) {
         const won=guess==='up'?next>current:next<current;
         const description=en?`The next number was **${next}**.\n\n${won?'Correct prediction! 🎉':'Not this time—try again!'}`:`الرقم التالي كان **${next}**.\n\n${won?'توقّعك صح! 🎉':'ما زبطت هالمرة، جرّب مرة ثانية!'}`;
         const embed=EmbedBuilder.from(interaction.message.embeds[0]).setDescription(description);
-        return interaction.update({embeds:[embed],components:interaction.message.components.map((row)=>ActionRowBuilder.from(row).setComponents(row.components.map((component)=>ButtonBuilder.from(component).setDisabled(true))))});
+        return interaction.update({embeds:[embed],components:gameReplayRow(interaction.message.id)});
     }
     return;
 }
@@ -2499,6 +2745,9 @@ client.on('interactionCreate', async (interaction) => {
     if (interaction.isStringSelectMenu() && interaction.customId === 'ys_games_category') {
         await interaction.deferUpdate();
         return showGamesCategory(interaction);
+    }
+    if (interaction.isStringSelectMenu() && interaction.customId.startsWith('ys_games_hub_pick:')) {
+        return selectGameHubGame(interaction);
     }
     if (interaction.isStringSelectMenu() && interaction.customId.startsWith('ys_games_pick:')) {
         await interaction.deferUpdate();

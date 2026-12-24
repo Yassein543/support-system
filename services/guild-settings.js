@@ -280,6 +280,7 @@ const EXTRA_SETTING_SCHEMA = {
     customEmbedsJson: { type: 'text', default: '[]', maxLength: 50000 },
     gamesEnabled: { type: 'boolean', default: true },
     gameChannelIds: { type: 'text', default: '', maxLength: 500 },
+    gameHubChannelId: { type: 'text', default: '', maxLength: 24 },
     gamesCooldownSeconds: { type: 'number', default: 8, min: 0, max: 300 },
     gamesTriviaEnabled: { type: 'boolean', default: true },
     gamesPictureGuessEnabled: { type: 'boolean', default: true },
