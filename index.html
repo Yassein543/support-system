@@ -1313,6 +1313,84 @@
     <link rel="stylesheet" href="/refresh.css?v=professional-1">
     <link rel="stylesheet" href="/scroll-reveal.css?v=1">
     <script src="/scroll-reveal.js?v=1" defer></script>
+    <style>
+.winter-landscape {
+    position: absolute;
+    inset: auto 0 0;
+    height: clamp(100px, 15vw, 210px);
+    background: url('data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxNDQwIDIxMCIgcHJlc2VydmVBc3BlY3RSYXRpbz0ibm9uZSI+CiAgPGRlZnM+CiAgICA8bGluZWFyR3JhZGllbnQgaWQ9InJpZGdlIiB4Mj0iMCIgeTI9IjEiPjxzdG9wIHN0b3AtY29sb3I9IiM4YmM5ZTciIHN0b3Atb3BhY2l0eT0iLjMwIi8+PHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSIjNDc3Y2FhIiBzdG9wLW9wYWNpdHk9Ii4wOCIvPjwvbGluZWFyR3JhZGllbnQ+CiAgICA8bGluZWFyR3JhZGllbnQgaWQ9InNub3ciIHgyPSIwIiB5Mj0iMSI+PHN0b3Agc3RvcC1jb2xvcj0iI2I0ZTRmNCIgc3RvcC1vcGFjaXR5PSIuMzkiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiM1MzdmYTIiIHN0b3Atb3BhY2l0eT0iLjEzIi8+PC9saW5lYXJHcmFkaWVudD4KICAgIDxnIGlkPSJwaW5lIj4KICAgICAgPHBhdGggZD0iTTAgMCAtMTUgMzEgLTcgMjggLTI0IDUzIC0xMSA0OCAtMzIgNzggMzIgNzggMTEgNDggMjQgNTMgNyAyOCAxNSAzMVoiIGZpbGw9IiMyODVkNzAiLz4KICAgICAgPHBhdGggZD0iTTAgMCAtMTUgMzEgLTcgMjggMCAyMSA3IDI4IDE1IDMxWiBNLTkgMzUgLTI0IDUzIC0xMSA0OCAwIDQwIDExIDQ4IDI0IDUzIDkgMzUgMCAzMFogTS0xMyA1NyAtMzIgNzggLTE5IDcyIDAgNjEgMTkgNzIgMzIgNzggMTMgNTcgMCA1MFoiIGZpbGw9IiNiN2RjZTgiIGZpbGwtb3BhY2l0eT0iLjgzIi8+CiAgICAgIDxwYXRoIGQ9Ik0tMyA3OGg2djEwaC02eiIgZmlsbD0iIzI0NDc1OSIvPgogICAgPC9nPgogIDwvZGVmcz4KICA8cGF0aCBkPSJNMCAxMDYgOTIgNDMgMTUwIDgxIDIzMiAyOSAzMjIgODkgNDA1IDUzIDUxNCAxMTIgNjA4IDc2IDY5MyAxMTYgNzk5IDcwIDkxNSAxMTggMTAxMiA2MSAxMDg3IDk4IDExODYgMzQgMTI2MiA4NSAxMzM4IDQ2IDE0NDAgOTlWMjEwSDBaIiBmaWxsPSJ1cmwoI3JpZGdlKSIvPgogIDxwYXRoIGQ9Im05MiA0My0zOCAyNiAzNy0xMCAyMyAxMyAzNiA5Wm0xNDAtMTQtNDcgMzAgMzctMTMgMjYgMTYgNzQgMjdabTk1NCA1LTQ5IDMyIDQyLTE3IDI3IDE4IDU2IDE4Wm0xNTIgMTItNDIgMjMgMzgtMTEgMjUgMTUgODEgMjZaIiBmaWxsPSIjYjZkZWVmIiBmaWxsLW9wYWNpdHk9Ii4zOCIvPgogIDxwYXRoIGQ9Ik0wIDE0N3ExMDAtMjkgMTkyLTZ0MTgxIDhxOTgtMTkgMjAyIDN0MjAyLTNxMTAxLTIyIDIwMS0xdDIwNS0xM3ExMDUtMjkgMjU3IDR2NzFIMFoiIGZpbGw9IiMyODU2NjkiIGZpbGwtb3BhY2l0eT0iLjY1Ii8+CiAgPGcgb3BhY2l0eT0iLjg1Ij4KICAgIDx1c2UgaHJlZj0iI3BpbmUiIHRyYW5zZm9ybT0idHJhbnNsYXRlKDI4IDc1KSBzY2FsZSgxLjE4KSIvPjx1c2UgaHJlZj0iI3BpbmUiIHRyYW5zZm9ybT0idHJhbnNsYXRlKDgzIDEwNSkgc2NhbGUoLjc1KSIvPjx1c2UgaHJlZj0iI3BpbmUiIHRyYW5zZm9ybT0idHJhbnNsYXRlKDEyMyA4OSkgc2NhbGUoLjk2KSIvPjx1c2UgaHJlZj0iI3BpbmUiIHRyYW5zZm9ybT0idHJhbnNsYXRlKDE3OCAxMjApIHNjYWxlKC41NSkiLz4KICAgIDx1c2UgaHJlZj0iI3BpbmUiIHRyYW5zZm9ybT0idHJhbnNsYXRlKDE0MTIgNzApIHNjYWxlKDEuMjUpIi8+PHVzZSBocmVmPSIjcGluZSIgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoMTM1MSAxMDApIHNjYWxlKC44MikiLz48dXNlIGhyZWY9IiNwaW5lIiB0cmFuc2Zvcm09InRyYW5zbGF0ZSgxMzEyIDg2KSBzY2FsZSgxLjAyKSIvPjx1c2UgaHJlZj0iI3BpbmUiIHRyYW5zZm9ybT0idHJhbnNsYXRlKDEyNTggMTIwKSBzY2FsZSguNTgpIi8+CiAgPC9nPgogIDxwYXRoIGQ9Ik0wIDE3M3ExMTMtMjEgMjI5IDF0MjQzIDdxMTI4LTE1IDI0OCAxdDI0OC0xcTEzMS0xNyAyNDItNnQyMzAtOXY0NEgwWiIgZmlsbD0idXJsKCNzbm93KSIvPgogIDxwYXRoIGQ9Ik0wIDE3N3ExMTMtMjEgMjI5IDF0MjQzIDdxMTI4LTE1IDI0OCAxdDI0OC0xcTEzMS0xNyAyNDItNnQyMzAtOSIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjYmZlOWY3IiBzdHJva2Utb3BhY2l0eT0iLjM4IiBzdHJva2Utd2lkdGg9IjIiLz4KPC9zdmc+Cg==') center bottom / 100% 100% no-repeat;
+    pointer-events: none;
+    z-index: -1;
+    opacity: .72;
+}
+
+.winter-lights {
+    position: absolute;
+    inset: 0 0 auto;
+    width: 100%;
+    height: clamp(25px, 4vw, 58px);
+    pointer-events: none;
+    z-index: -1;
+    opacity: .8;
+    background: url('data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA3MjAgNjAiIHByZXNlcnZlQXNwZWN0UmF0aW89Im5vbmUiPgogIDxkZWZzPgogICAgPHJhZGlhbEdyYWRpZW50IGlkPSJnbG93Ij48c3RvcCBzdG9wLWNvbG9yPSJjdXJyZW50Q29sb3IiIHN0b3Atb3BhY2l0eT0iLjY1Ii8+PHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSJjdXJyZW50Q29sb3IiIHN0b3Atb3BhY2l0eT0iMCIvPjwvcmFkaWFsR3JhZGllbnQ+CiAgICA8ZyBpZD0iYnVsYiI+PGNpcmNsZSBjeT0iMTEiIHI9IjE1IiBmaWxsPSJ1cmwoI2dsb3cpIi8+PHBhdGggZD0iTS0zIDBoNnY1aC02eiIgZmlsbD0iIzYxNzY4NyIvPjxlbGxpcHNlIGN5PSIxMCIgcng9IjQiIHJ5PSI2IiBmaWxsPSJjdXJyZW50Q29sb3IiLz48L2c+CiAgPC9kZWZzPgogIDxwYXRoIGQ9Ik0wIDJRMTIwIDMzIDI0MCAyVDQ4MCAyVDcyMCAyIiBmaWxsPSJub25lIiBzdHJva2U9IiM3OTkzOWIiIHN0cm9rZS1vcGFjaXR5PSIuNjUiIHN0cm9rZS13aWR0aD0iMS41Ii8+CiAgPHVzZSBocmVmPSIjYnVsYiIgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoMzYgMTApIHJvdGF0ZSgtMTApIiBjb2xvcj0iI2Y0Y2Y4NSIvPjx1c2UgaHJlZj0iI2J1bGIiIHRyYW5zZm9ybT0idHJhbnNsYXRlKDg0IDE3KSByb3RhdGUoLTYpIiBjb2xvcj0iIzhhZTJkMiIvPjx1c2UgaHJlZj0iI2J1bGIiIHRyYW5zZm9ybT0idHJhbnNsYXRlKDEzMiAxOCkgcm90YXRlKDQpIiBjb2xvcj0iI2Y0Y2Y4NSIvPjx1c2UgaHJlZj0iI2J1bGIiIHRyYW5zZm9ybT0idHJhbnNsYXRlKDE4MCAxMykgcm90YXRlKDkpIiBjb2xvcj0iI2E2ZGZmZiIvPjx1c2UgaHJlZj0iI2J1bGIiIHRyYW5zZm9ybT0idHJhbnNsYXRlKDIyNCA0KSByb3RhdGUoMTIpIiBjb2xvcj0iI2Y0Y2Y4NSIvPgogIDx1c2UgaHJlZj0iI2J1bGIiIHRyYW5zZm9ybT0idHJhbnNsYXRlKDI3NiAxMCkgcm90YXRlKC0xMCkiIGNvbG9yPSIjYTZkZmZmIi8+PHVzZSBocmVmPSIjYnVsYiIgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoMzI0IDE3KSByb3RhdGUoLTYpIiBjb2xvcj0iI2Y0Y2Y4NSIvPjx1c2UgaHJlZj0iI2J1bGIiIHRyYW5zZm9ybT0idHJhbnNsYXRlKDM3MiAxOCkgcm90YXRlKDQpIiBjb2xvcj0iIzhhZTJkMiIvPjx1c2UgaHJlZj0iI2J1bGIiIHRyYW5zZm9ybT0idHJhbnNsYXRlKDQyMCAxMykgcm90YXRlKDkpIiBjb2xvcj0iI2Y0Y2Y4NSIvPjx1c2UgaHJlZj0iI2J1bGIiIHRyYW5zZm9ybT0idHJhbnNsYXRlKDQ2NCA0KSByb3RhdGUoMTIpIiBjb2xvcj0iI2E2ZGZmZiIvPgogIDx1c2UgaHJlZj0iI2J1bGIiIHRyYW5zZm9ybT0idHJhbnNsYXRlKDUxNiAxMCkgcm90YXRlKC0xMCkiIGNvbG9yPSIjZjRjZjg1Ii8+PHVzZSBocmVmPSIjYnVsYiIgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoNTY0IDE3KSByb3RhdGUoLTYpIiBjb2xvcj0iIzhhZTJkMiIvPjx1c2UgaHJlZj0iI2J1bGIiIHRyYW5zZm9ybT0idHJhbnNsYXRlKDYxMiAxOCkgcm90YXRlKDQpIiBjb2xvcj0iI2Y0Y2Y4NSIvPjx1c2UgaHJlZj0iI2J1bGIiIHRyYW5zZm9ybT0idHJhbnNsYXRlKDY2MCAxMykgcm90YXRlKDkpIiBjb2xvcj0iI2E2ZGZmZiIvPjx1c2UgaHJlZj0iI2J1bGIiIHRyYW5zZm9ybT0idHJhbnNsYXRlKDcwNCA0KSByb3RhdGUoMTIpIiBjb2xvcj0iI2Y0Y2Y4NSIvPgo8L3N2Zz4K') center top / 50% 100% repeat-x;
+}
+
+.winter-snow {
+    position: fixed;
+    inset: 0;
+    overflow: hidden;
+    pointer-events: none;
+    z-index: 35;
+    contain: strict;
+}
+
+.winter-flake {
+    position: absolute;
+    top: -12px;
+    left: var(--x);
+    width: var(--size);
+    height: var(--size);
+    border-radius: 50%;
+    background: #e4f6ff;
+    opacity: 0;
+    animation: winter-fall var(--duration) linear var(--delay) infinite;
+}
+
+.winter-flake.is-crystal {
+    width: calc(var(--size) * 2.7);
+    height: calc(var(--size) * 2.7);
+    border-radius: 0;
+    background: #c8eeff;
+    clip-path: polygon(44% 0,56% 0,56% 38%,83% 11%,91% 19%,64% 44%,100% 44%,100% 56%,64% 56%,91% 81%,83% 89%,56% 62%,56% 100%,44% 100%,44% 62%,17% 89%,9% 81%,36% 56%,0 56%,0 44%,36% 44%,9% 19%,17% 11%,44% 38%);
+}
+
+@keyframes winter-fall {
+    0% { transform: translate3d(0,-3vh,0) rotate(0); opacity: 0; }
+    8% { opacity: var(--alpha); }
+    90% { opacity: var(--alpha); }
+    100% { transform: translate3d(var(--drift),105vh,0) rotate(180deg); opacity: 0; }
+}
+
+.winter-toggle { display: inline-flex; align-items: center; gap: 9px; }
+.winter-toggle[aria-pressed="true"] { border-color: #65c7ec; color: #a9e6ff; }
+html[data-theme="light"] .winter-toggle[aria-pressed="true"] { color: #126080; }
+html[data-winter="off"] .winter-landscape,
+html[data-winter="off"] .winter-lights,
+html[data-winter="off"] .winter-snow { display: none; }
+html[data-theme="light"] .winter-landscape { opacity: .42; }
+html[data-theme="light"] .winter-flake { background-color: #8ac7df; }
+
+@media (max-width: 780px) {
+    .winter-landscape { height: 95px; opacity: .5; }
+    .winter-lights { height: 30px; background-size: 100% 100%; }
+    .winter-flake:nth-child(n+17) { display: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .winter-snow { display: none; }
+}
+
+    </style>
 </head>
 <body>
     <script>
@@ -1341,6 +1419,8 @@
     </div>
 
     <header class="hero" id="home">
+        <div class="winter-landscape" aria-hidden="true"></div>
+        <div class="winter-lights" aria-hidden="true"></div>
         <div class="top-actions" role="group" aria-label="اختصارات الموقع">
             <a class="top-action wallet-shortcut" href="/wallet.html" aria-label="رصيدي وشحن المحفظة" title="رصيدي وشحن المحفظة">
                 <span class="wallet-shortcut-copy"><small>رصيدي</small><strong id="wallet-balance-top">$0.00</strong></span>
@@ -1560,6 +1640,7 @@
                     <svg id="theme-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42"/></svg>
                     <span id="theme-toggle-label">تلقائي</span>
                 </button>
+                <button class="theme-toggle winter-toggle" id="winter-toggle" type="button" aria-pressed="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M12 2v20M3.3 7l17.4 10M3.3 17 20.7 7M9 4l3 3 3-3M9 20l3-3 3 3"/></svg><span id="winter-toggle-label">الأجواء الشتوية</span></button>
             </div>
         </nav>
         <nav class="site-mobile-footer" id="site-mobile-footer" aria-label="التنقل السريع">
@@ -3324,6 +3405,44 @@
             document.addEventListener('visibilitychange', () => { if (!document.hidden) syncDashboardStep(); });
             renderProgress();
         })();
+    </script>
+    <script>
+(() => {
+    const root = document.documentElement;
+    const toggle = document.getElementById('winter-toggle');
+    const label = document.getElementById('winter-toggle-label');
+    const snow = document.createElement('div');
+    snow.className = 'winter-snow';
+    snow.setAttribute('aria-hidden', 'true');
+    let enabled = true;
+    try { enabled = localStorage.getItem('ys-winter-effects') !== 'off'; } catch {}
+
+    for (let i = 0; i < 28; i++) {
+        const flake = document.createElement('span');
+        flake.className = 'winter-flake' + (i % 9 === 0 ? ' is-crystal' : '');
+        flake.style.setProperty('--x', `${(i * 37 + 7) % 100}%`);
+        flake.style.setProperty('--size', `${2 + (i % 4) * .8}px`);
+        flake.style.setProperty('--duration', `${13 + (i % 7) * 2.1}s`);
+        flake.style.setProperty('--delay', `${-((i * 3.7) % 26)}s`);
+        flake.style.setProperty('--drift', `${(i % 2 ? 1 : -1) * (20 + i % 6 * 9)}px`);
+        flake.style.setProperty('--alpha', String(.28 + (i % 5) * .1));
+        snow.appendChild(flake);
+    }
+    document.body.appendChild(snow);
+    function update() {
+        root.dataset.winter = enabled ? 'on' : 'off';
+        toggle?.setAttribute('aria-pressed', String(enabled));
+        if (label) label.textContent = root.lang.startsWith('ar') ? 'الأجواء الشتوية' : 'Winter effects';
+    }
+    toggle?.addEventListener('click', () => {
+        enabled = !enabled;
+        try { localStorage.setItem('ys-winter-effects', enabled ? 'on' : 'off'); } catch {}
+        update();
+    });
+    new MutationObserver(update).observe(root, { attributes: true, attributeFilter: ['lang'] });
+    update();
+})();
+
     </script>
 </body>
 </html>
