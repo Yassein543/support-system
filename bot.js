@@ -1365,8 +1365,9 @@ async function processEmbedQueue() {
     if (processingEmbedQueue || !process.env.BOT_API_SECRET) return;
     processingEmbedQueue = true;
     try {
-        const response = await botBridgeRequest('/api/internal/bot/embed-queue');
-        const { requests = [] } = await response.json();
+        const response = await botBridgeRequest('/api/internal/bot/embed-queue?ticketPanels=1');
+        const { requests = [], ticketRequests = [] } = await response.json();
+        await processTicketPanelRequests(ticketRequests).catch((error) => console.error('Ticket panel queue failed:', error.message));
         for (const request of requests) {
             let status = 'sent';
             let result;
@@ -1607,7 +1608,10 @@ async function processServerTasks() {
 }
 function ticketPanelComponents(advanced) {
     const button = new ButtonBuilder().setCustomId('ys_ticket_open').setLabel(String(advanced.ticketPanelButtonLabel || 'فتح تذكرة').slice(0, 80)).setStyle(BUTTON_STYLES[advanced.ticketPanelButtonStyle] || ButtonStyle.Primary);
-    if (advanced.ticketPanelButtonEmoji) button.setEmoji(advanced.ticketPanelButtonEmoji);
+    if (advanced.ticketPanelButtonEmoji) {
+        try { button.setEmoji(advanced.ticketPanelButtonEmoji); }
+        catch { /* Keep the button usable if the configured emoji is invalid. */ }
+    }
     return [new ActionRowBuilder().addComponents(button)];
 }
 function ticketReasonModal(advanced) {
@@ -1616,36 +1620,85 @@ function ticketReasonModal(advanced) {
     );
 }
 
+const ticketPanelPublishes = new Map();
+async function publishTicketPanel(guild, fresh = false) {
+    if (!guild) throw new Error('البوت غير موجود في السيرفر.');
+    if (ticketPanelPublishes.has(guild.id)) return ticketPanelPublishes.get(guild.id);
+    const work = publishTicketPanelNow(guild, fresh);
+    ticketPanelPublishes.set(guild.id, work);
+    try { return await work; } finally { ticketPanelPublishes.delete(guild.id); }
+}
+async function publishTicketPanelNow(guild, fresh = false) {
+    if (!guild) throw new Error('البوت غير موجود في السيرفر.');
+    if (fresh) guildSettingsCache.delete(guild.id);
+    const settings = await loadGuildSettings(guild.id);
+    const advanced = settings.advancedSettings || {};
+    const channelId = String(advanced.ticketPanelChannelId || '').trim();
+    if (!/^\d{17,20}$/.test(channelId)) throw new Error('حدد قناة لوحة التذاكر واحفظ الإعدادات أولًا.');
+    const channel = await guild.channels.fetch(channelId).catch(() => null);
+    if (!channel?.isTextBased() || !channel.messages || typeof channel.send !== 'function') {
+        throw new Error('تعذر العثور على قناة نصية للوحة التذاكر.');
+    }
+    const state = guildState(guild.id);
+    let panelMessage = null;
+    if (state.ticketPanel?.channelId === channelId && state.ticketPanel.messageId) {
+        try { panelMessage = await channel.messages.fetch(state.ticketPanel.messageId); }
+        catch (error) { if (Number(error.code) !== 10008) throw error; }
+    }
+    if (!panelMessage) {
+        const recent = await channel.messages.fetch({ limit: 50 });
+        panelMessage = recent.find((message) => message.author.id === client.user.id && message.components.some((row) => row.components.some((component) => component.customId === 'ys_ticket_open')));
+    }
+    const embed = new EmbedBuilder()
+        .setColor(COLOR_VALUES[advanced.ticketPanelColor] || COLOR_VALUES.teal)
+        .setTitle(advanced.ticketPanelTitle || 'تحتاج مساعدة؟')
+        .setDescription(advanced.ticketPanelDescription || 'اضغط الزر أدناه لفتح قناة خاصة مع فريق الدعم.')
+        .setFooter({ text: 'YS-Bot • نظام التذاكر' });
+    const panelPayload = { embeds: [embed], components: ticketPanelComponents(advanced) };
+    const published = panelMessage ? await panelMessage.edit(panelPayload) : await channel.send(panelPayload);
+    if (published?.id && (state.ticketPanel?.channelId !== channelId || state.ticketPanel?.messageId !== published.id)) {
+        state.ticketPanel = { channelId, messageId: published.id };
+        saveBotState();
+    }
+    return 'تم إرسال لوحة التذاكر أو تحديثها في القناة المحددة.';
+}
+async function processTicketPanelRequests(requests) {
+        for (const request of requests) {
+            let status = 'sent';
+            let result;
+            try {
+                const guild = client.guilds.cache.get(String(request.guildId));
+                result = await publishTicketPanel(guild, true);
+            } catch (error) {
+                status = 'failed';
+                result = error.message || 'تعذر إرسال لوحة التذاكر.';
+                console.error(`Ticket panel request failed for guild ${request.guildId}:`, result);
+            }
+            try {
+                await botBridgeRequest(`/api/internal/bot/ticket-panel-queue/${encodeURIComponent(request.id)}/complete`, {
+                    method: 'POST', body: JSON.stringify({ status, result })
+                });
+            } catch (error) { console.error('Ticket panel result could not be recorded:', error.message); }
+        }
+}
 async function syncTicketPanels() {
     for (const guild of client.guilds.cache.values()) {
         const settings = await loadGuildSettings(guild.id);
-        const advanced = settings.advancedSettings || {};
-        if (!advanced.ticketPanelChannelId) continue;
-        const channel = await guild.channels.fetch(advanced.ticketPanelChannelId).catch(() => null);
-        if (!channel?.isTextBased() || !channel.messages) continue;
-        const recent = await channel.messages.fetch({ limit: 50 }).catch(() => null);
-        const panelMessage = recent?.find((message) => message.author.id === client.user.id && message.components.some((row) => row.components.some((component) => component.customId === 'ys_ticket_open')));
-        const embed = new EmbedBuilder()
-            .setColor(COLOR_VALUES[advanced.ticketPanelColor] || COLOR_VALUES.teal)
-            .setTitle(advanced.ticketPanelTitle || 'تحتاج مساعدة؟')
-            .setDescription(advanced.ticketPanelDescription || 'اضغط الزر أدناه لفتح قناة خاصة مع فريق الدعم.')
-            .setFooter({ text: 'YS-Bot • نظام التذاكر' });
-        const panelPayload = { embeds: [embed], components: ticketPanelComponents(advanced) };
-        await (panelMessage ? panelMessage.edit(panelPayload) : channel.send(panelPayload)).catch((error) => {
-            console.error(`Could not post ticket panel in guild ${guild.id}:`, error.message);
-        });
+        if (!settings.advancedSettings?.ticketPanelChannelId) continue;
+        try { await publishTicketPanel(guild); }
+        catch (error) { console.error(`Could not post ticket panel in guild ${guild.id}:`, error.message); }
     }
 }
 
 async function createTicket(interaction, submittedReason = '') {
-    if (!submittedReason && interaction.isButton()) {
-        const current = await loadGuildSettings(interaction.guildId);
-        if (current.advancedSettings?.ticketAskReason !== false) return interaction.showModal(ticketReasonModal(current.advancedSettings || {}));
-    }
-    if (!submittedReason && interaction.isChatInputCommand()) {
-        const current = await loadGuildSettings(interaction.guildId);
-        if (current.advancedSettings?.ticketAskReason !== false) return interaction.showModal(ticketReasonModal(current.advancedSettings || {}));
-        submittedReason = interaction.options.getString('reason') || '';
+    if (interaction.isChatInputCommand()) submittedReason ||= interaction.options.getString('reason') || '';
+    if (!submittedReason && (interaction.isButton() || interaction.isChatInputCommand())) {
+        // Leave time for Discord's initial response deadline if settings are slow.
+        const current = await Promise.race([
+            loadGuildSettings(interaction.guildId),
+            new Promise((resolve) => setTimeout(() => resolve(null), 1000))
+        ]);
+        if (current?.advancedSettings?.ticketAskReason !== false) return interaction.showModal(ticketReasonModal(current?.advancedSettings || {}));
     }
     await interaction.deferReply({ ephemeral: true });
     if (!interaction.guild || !interaction.member) return interaction.editReply('استخدم فتح التذكرة داخل السيرفر.');

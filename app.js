@@ -12,6 +12,7 @@ const { generateSecret, enable2FA, disable2FA, verifyCode: verify2FACode, is2FAE
 const { activatePayment, cancelGuildSubscription, claimPremiumOffer, creditTopup, getGuildSubscription, getPayment, getTopup, getWalletBalance, isPremiumOwnerActive, purchaseSubscriptionWithWallet, saveCreatedPayment, saveCreatedTopup } = require('./services/subscription-service');
 const { getGuildSettings, saveGuildSettings, validateExtraSettings, EXTRA_DEFAULTS, EXTRA_SETTING_SCHEMA, enqueueEmbedSend, getEmbedSendRequest, claimEmbedSendRequests, completeEmbedSendRequest, createServerTask, listServerBackups, getServerBackup, getServerTask, claimServerTasks, getServerBackupForBot, updateServerTask, completeServerTask } = require('./services/guild-settings');
 const { normalizePlan, getLockedSettings, applyPlanSettings, mergePlanSettings } = require('./services/subscription-plans');
+const { enqueueTicketPanel, getTicketPanelRequest, claimTicketPanelRequests, completeTicketPanelRequest } = require('./services/guild-settings');
 
 const { recordServerActivity, getServerActivity } = require('./services/server-activity');
 const ysLabAccountRoutes = require('./services/ys-lab-account');
@@ -907,6 +908,48 @@ app.post('/api/guild-settings/:guildId/verification-panel', async (req, res) => 
     }
 });
 
+app.post('/api/guild-settings/:guildId/ticket-panel', async (req, res) => {
+    const user = await getManageableDiscordGuild(req, res, req.params.guildId);
+    if (!user) return;
+    try {
+        const settings = await getGuildSettings(req.params.guildId);
+        if (!/^\d{17,20}$/.test(String(settings.advancedSettings?.ticketPanelChannelId || '').trim())) {
+            return res.status(400).json({ error: 'احفظ معرّف قناة لوحة التذاكر أولًا.' });
+        }
+        const requestId = await enqueueTicketPanel(req.params.guildId, user.id);
+        res.status(202).json({ requestId });
+    } catch (error) {
+        console.error('Ticket panel queue failed:', error.message);
+        res.status(503).json({ error: 'تعذر إرسال طلب لوحة التذاكر.' });
+    }
+});
+
+app.get('/api/guild-settings/:guildId/ticket-panel/:requestId', async (req, res) => {
+    const user = await getAuthenticatedDiscordUser(req, res);
+    if (!user) return;
+    if (!/^\d{1,20}$/.test(String(req.params.requestId || ''))) return res.status(400).json({ error: 'طلب غير صالح.' });
+    try {
+        const request = await getTicketPanelRequest(req.params.guildId, req.params.requestId, user.id);
+        if (!request) return res.status(404).json({ error: 'لم يُعثر على الطلب.' });
+        res.set('Cache-Control', 'no-store');
+        res.json(request);
+    } catch (error) {
+        res.status(503).json({ error: 'تعذر قراءة حالة لوحة التذاكر.' });
+    }
+});
+
+app.post('/api/internal/bot/ticket-panel-queue/:requestId/complete', async (req, res) => {
+    if (!isAuthorizedBotBridgeRequest(req)) return res.status(401).json({ error: 'Unauthorized' });
+    const { status, result } = req.body || {};
+    if (!/^\d{1,20}$/.test(String(req.params.requestId)) || !['sent', 'failed'].includes(status)) return res.status(400).json({ error: 'Invalid result' });
+    try {
+        await completeTicketPanelRequest(req.params.requestId, status, result);
+        res.status(204).end();
+    } catch (error) {
+        res.status(503).json({ error: 'Ticket panel result unavailable' });
+    }
+});
+
 app.post('/api/guild-settings/:guildId/embed-send', async (req, res) => {
     const user = await getManageableDiscordGuild(req, res, req.params.guildId);
     if (!user) return;
@@ -938,7 +981,14 @@ app.get('/api/internal/bot/embed-queue', async (req, res) => {
     if (!isAuthorizedBotBridgeRequest(req)) return res.status(401).json({ error: 'Unauthorized' });
     try {
         res.set('Cache-Control', 'no-store');
-        res.json({ requests: await claimEmbedSendRequests(5) });
+        const requests = await claimEmbedSendRequests(5);
+        const ticketRequests = req.query.ticketPanels === '1'
+            ? await claimTicketPanelRequests().catch((error) => {
+                console.error('Ticket panel queue read failed:', error.message);
+                return [];
+            })
+            : [];
+        res.json({ requests, ticketRequests });
     } catch (error) {
         console.error('Bot embed queue read failed:', error.message);
         res.status(503).json({ error: 'Embed queue unavailable' });

@@ -357,6 +357,17 @@ async function getReadySql() {
             )
         `;
         await database`
+            CREATE TABLE IF NOT EXISTS ys_bot_ticket_panel_queue (
+                id BIGSERIAL PRIMARY KEY,
+                guild_id TEXT NOT NULL,
+                requested_by TEXT NOT NULL,
+                status TEXT NOT NULL DEFAULT 'pending',
+                result TEXT,
+                created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+                updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+            )
+        `;
+        await database`
             CREATE TABLE IF NOT EXISTS ys_bot_server_backups (
                 id BIGSERIAL PRIMARY KEY,
                 guild_id TEXT NOT NULL,
@@ -501,6 +512,50 @@ async function completeEmbedSendRequest(requestId, status, result) {
     `;
 }
 
+async function enqueueTicketPanel(guildId, requestedBy) {
+    const database = await getReadySql();
+    const rows = await database`
+        INSERT INTO ys_bot_ticket_panel_queue (guild_id, requested_by)
+        VALUES (${String(guildId)}, ${String(requestedBy)})
+        RETURNING id
+    `;
+    return String(rows[0].id);
+}
+
+async function getTicketPanelRequest(guildId, requestId, requestedBy) {
+    const database = await getReadySql();
+    const rows = await database`
+        SELECT status, result FROM ys_bot_ticket_panel_queue
+        WHERE id = ${String(requestId)} AND guild_id = ${String(guildId)} AND requested_by = ${String(requestedBy)}
+        LIMIT 1
+    `;
+    return rows[0] || null;
+}
+
+async function claimTicketPanelRequests() {
+    const database = await getReadySql();
+    return database`
+        WITH pending AS (
+            SELECT id FROM ys_bot_ticket_panel_queue
+            WHERE status = 'pending' ORDER BY created_at ASC LIMIT 5 FOR UPDATE SKIP LOCKED
+        )
+        UPDATE ys_bot_ticket_panel_queue AS queue
+        SET status = 'processing', updated_at = NOW()
+        FROM pending WHERE queue.id = pending.id
+        RETURNING queue.id, queue.guild_id AS "guildId"
+    `;
+}
+
+async function completeTicketPanelRequest(requestId, status, result) {
+    if (!['sent', 'failed'].includes(status)) throw new Error('Invalid ticket panel status.');
+    const database = await getReadySql();
+    await database`
+        UPDATE ys_bot_ticket_panel_queue
+        SET status = ${status}, result = ${String(result || '').slice(0, 300)}, updated_at = NOW()
+        WHERE id = ${String(requestId)}
+    `;
+}
+
 async function createServerTask(guildId, requestedBy, taskType, backupId = null) {
     if (!['backup', 'restore', 'verification-panel'].includes(taskType)) throw new Error('Invalid server task type.');
     const database = await getReadySql();
@@ -612,3 +667,4 @@ async function completeServerTask(taskId, { status, message, snapshot = null, ba
 }
 
 module.exports = { DEFAULT_SETTINGS, EXTRA_DEFAULTS, EXTRA_SETTING_SCHEMA, getGuildSettings, saveGuildSettings, validateExtraSettings, enqueueEmbedSend, getEmbedSendRequest, claimEmbedSendRequests, completeEmbedSendRequest, createServerTask, listServerBackups, getServerBackup, getServerTask, claimServerTasks, getServerBackupForBot, updateServerTask, completeServerTask };
+Object.assign(module.exports, { enqueueTicketPanel, getTicketPanelRequest, claimTicketPanelRequests, completeTicketPanelRequest });

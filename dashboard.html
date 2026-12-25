@@ -762,6 +762,14 @@
 }
 
 </style>
+    <style>
+        .ticket-panel-actions { display:flex; flex-wrap:wrap; align-items:center; gap:10px; margin:14px; padding:12px; border:1px solid rgba(101,221,200,.22); border-radius:12px; background:#102535; }
+        .ticket-panel-actions button { min-height:42px; padding:8px 14px; border:1px solid #318f81; border-radius:9px; background:#176a61; color:#fff; font:inherit; cursor:pointer; }
+        .ticket-panel-actions button:disabled { opacity:.6; cursor:wait; }
+        .ticket-panel-actions [data-state="sent"] { color:#79e3c7; }
+        .ticket-panel-actions [data-state="failed"] { color:#ffb2ad; }
+        @media(max-width:480px) { .ticket-panel-actions button { width:100%; } }
+    </style>
 </head>
 <body>
     <label class="settings-note" for="dashboard-language" style="display:flex;justify-content:flex-end;align-items:center;gap:8px;margin:0 auto;max-width:1000px"><span>لغة الموقع</span><select id="dashboard-language" aria-label="لغة الموقع" style="padding:8px;border-radius:8px;background:#0a1421;color:#fff;border:1px solid #33485e"><option value="ar">العربية</option><option value="en">English</option><option value="fr">Français</option><option value="es">Español</option><option value="de">Deutsch</option><option value="pt">Português</option><option value="ko">한국어</option><option value="ja">日本語</option></select></label>
@@ -2096,6 +2104,42 @@
             updateProtectionSummary();
             syncVerificationPanelSendButton();
         }
+        async function sendTicketPanelNow(button, status) {
+            if (!selectedGuildId || !savedGuildSettingsSnapshot) return;
+            if (currentGuildSettingsSnapshot() !== savedGuildSettingsSnapshot) {
+                status.textContent = dashboardLanguage === 'en' ? 'Save changes first.' : 'احفظ التغييرات أولًا.';
+                return;
+            }
+            const guildId = selectedGuildId;
+            button.disabled = true;
+            status.textContent = dashboardLanguage === 'en' ? 'Sending request…' : 'جارٍ إرسال الطلب…';
+            try {
+                const response = await fetchSettingsWithTimeout(`/api/guild-settings/${encodeURIComponent(guildId)}/ticket-panel`, {
+                    method: 'POST', headers: { authorization: `Bearer ${localStorage.getItem('discord_token')}` }
+                });
+                const queued = await response.json().catch(() => ({}));
+                if (!response.ok || !queued.requestId) throw new Error(queued.error || 'تعذر إرسال طلب لوحة التذاكر.');
+                for (let attempt = 0; attempt < 45; attempt++) {
+                    await new Promise(resolve => setTimeout(resolve, 2000));
+                    if (selectedGuildId !== guildId || !button.isConnected) return;
+                    const check = await fetchSettingsWithTimeout(`/api/guild-settings/${encodeURIComponent(guildId)}/ticket-panel/${encodeURIComponent(queued.requestId)}`, {
+                        headers: { authorization: `Bearer ${localStorage.getItem('discord_token')}` }, cache: 'no-store'
+                    });
+                    const result = await check.json().catch(() => ({}));
+                    if (!check.ok) throw new Error(result.error || 'تعذر قراءة حالة اللوحة.');
+                    if (result.status === 'sent' || result.status === 'failed') {
+                        status.textContent = result.result || (result.status === 'sent' ? 'تم إرسال اللوحة.' : 'تعذر إرسال اللوحة.');
+                        status.dataset.state = result.status;
+                        return;
+                    }
+                    status.textContent = dashboardLanguage === 'en' ? 'Waiting for the bot…' : 'بانتظار استجابة البوت…';
+                }
+                status.textContent = dashboardLanguage === 'en' ? 'The bot has not confirmed yet. Check the channel before retrying.' : 'لم يؤكد البوت الإرسال بعد. تحقق من القناة قبل إعادة المحاولة.';
+            } catch (error) {
+                status.textContent = error.name === 'AbortError' ? 'انتهت مهلة الاتصال. تحقق من القناة قبل إعادة المحاولة.' : error.message;
+                status.dataset.state = 'failed';
+            } finally { button.disabled = false; }
+        }
         function syncVerificationPanelSendButton() {
             const button = document.querySelector('[data-send-verification-panel]');
             if (!button) return;
@@ -2519,6 +2563,20 @@
                     if (verificationPanelButton) grid.appendChild(verificationPanelButton);
                 });
                 section.appendChild(grid);
+                if (group.items.some(([key]) => key === 'ticketPanelChannelId')) {
+                    const controls = document.createElement('div');
+                    controls.className = 'ticket-panel-actions';
+                    const button = document.createElement('button');
+                    button.type = 'button';
+                    button.textContent = dashboardLanguage === 'en' ? 'Send ticket panel now' : 'إرسال لوحة التذاكر الآن';
+                    const status = document.createElement('span');
+                    status.className = 'settings-status';
+                    status.setAttribute('role', 'status');
+                    status.setAttribute('aria-live', 'polite');
+                    button.addEventListener('click', () => sendTicketPanelNow(button, status));
+                    controls.append(button, status);
+                    section.appendChild(controls);
+                }
                 if (group.key === 'serverActivity' && serverActivityPanelNode) section.appendChild(serverActivityPanelNode);
                 if (group.key === 'embedBuilder') {
                     const savedEmbeds = (() => { try { const parsed = JSON.parse(values.customEmbedsJson || '[]'); return Array.isArray(parsed) ? parsed.slice(0, 10) : []; } catch { return []; } })();
