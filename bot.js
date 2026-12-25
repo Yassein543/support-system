@@ -3265,8 +3265,15 @@ client.on('guildMemberAdd', async (member) => {
     if (advanced.logMemberJoins) await sendGuildLog(member.guild, settings, `انضم <@${member.id}> إلى السيرفر.`, 0x22c55e);
     if (advanced.welcomeIgnoreBots && member.user.bot) return;
     if (advanced.welcomeEnabled && advanced.welcomeChannelId) {
-        const channel = await member.guild.channels.fetch(advanced.welcomeChannelId).catch(() => null);
-        if (channel?.isTextBased()) await channel.send(formatMemberText(advanced.welcomeMessage, member), { allowedMentions: { users: [member.id] } }).catch(() => {});
+        try {
+            const channel = await member.guild.channels.fetch(advanced.welcomeChannelId);
+            if (!channel?.isTextBased() || typeof channel.send !== 'function') throw new Error('Welcome channel is not a text channel');
+            const content = formatMemberText(advanced.welcomeMessage || 'أهلًا {user} في {server}!', member);
+            if (!content.trim()) throw new Error('Welcome message is empty');
+            await channel.send({ content, allowedMentions: { users: [member.id] } });
+        } catch (error) {
+            console.error(`Welcome message failed for guild ${member.guild.id}: ${error.message}`);
+        }
     }
     if (advanced.welcomeSendDm && advanced.welcomeDmMessage) await member.send(formatMemberText(advanced.welcomeDmMessage, member)).catch(() => {});
 });
