@@ -4,13 +4,48 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="google-site-verification" content="UguEfHx70Bt2FH9ku-LZHuPu_HqCBlQ0raxb2Ppd1j4" />
-    <title>YS-Bot</title>
+    <title>YS-Bot — حماية وإدارة متكاملة لسيرفر Discord</title>
+    <meta name="description" content="YS-Bot: حماية ذكية وإدارة أسهل لسيرفر Discord. مكافحة السبام والغارات والتخريب، لوحة تحكم موحدة، تذاكر وتحقق، وأدوات تفاعل لمجتمعك. أضف البوت مجانًا.">
+    <meta name="theme-color" content="#07111f">
+    <meta name="robots" content="index, follow">
     <link rel="icon" type="image/svg+xml" href="https://ys-bot.vercel.app/ys-bot-avatar.svg">
-    <meta property="og:image" content="https://ys-bot.vercel.app/ys-bot-avatar.svg">
+    <link rel="canonical" href="https://ys-bot.vercel.app/">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <meta property="og:type" content="website">
+    <meta property="og:locale" content="ar_AR">
+    <meta property="og:site_name" content="YS-Bot">
+    <meta property="og:url" content="https://ys-bot.vercel.app/">
+    <meta property="og:title" content="YS-Bot — حماية وإدارة متكاملة لسيرفر Discord">
+    <meta property="og:description" content="حماية ذكية، لوحة تحكم موحدة، تذاكر وتحقق، وأدوات تفاعل لمجتمعك — كل ما يحتاجه سيرفر Discord في مكان واحد. أضف YS-Bot مجانًا.">
+    <meta property="og:image" content="https://ys-bot.vercel.app/ys-bot-banner.png">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="YS-Bot — حماية وإدارة متكاملة لسيرفر Discord">
+    <meta name="twitter:description" content="حماية ذكية، إدارة أسهل، ومجتمع أكثر حيوية — كل ما يحتاجه سيرفر Discord في مكان واحد.">
+    <meta name="twitter:image" content="https://ys-bot.vercel.app/ys-bot-banner.png">
     <link rel="stylesheet" href="style.css?v=restored-layout-1">
     <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;700;900&display=swap" rel="stylesheet">
     <script src="https://www.paypal.com/sdk/js?client-id=BAAPPCUWiE8FrWxqp0iuHBbeKhtyT1jJGLysHlzu2TxTk6qV4qOaWLl7ZK9ymn53GbDIvD9pK01JSl8pKI&amp;currency=USD&amp;components=buttons,funding-eligibility&amp;enable-funding=card"></script>
     <script src="/consent.js" defer></script>
+    <script type="application/ld+json">
+    {
+        "@context": "https://schema.org",
+        "@type": "SoftwareApplication",
+        "name": "YS-Bot",
+        "url": "https://ys-bot.vercel.app/",
+        "image": "https://ys-bot.vercel.app/ys-bot-banner.png",
+        "description": "بوت Discord عربي للحماية والإدارة مع لوحة تحكم موحدة وأدوات مجتمع وتفاعل.",
+        "applicationCategory": "UtilitiesApplication",
+        "operatingSystem": "Discord",
+        "inLanguage": "ar",
+        "offers": {
+            "@type": "Offer",
+            "price": "0",
+            "priceCurrency": "USD",
+            "url": "https://ys-bot.vercel.app/#pricing"
+        }
+    }
+    </script>
 
     <style>
         .language-switcher {
@@ -1311,8 +1346,8 @@
         }
     </style>
     <link rel="stylesheet" href="/refresh.css?v=professional-1">
-    <link rel="stylesheet" href="/scroll-reveal.css?v=1">
-    <script src="/scroll-reveal.js?v=1" defer></script>
+    <link rel="stylesheet" href="/scroll-reveal.css?v=experience-1">
+    <script src="/scroll-reveal.js?v=experience-1" defer></script>
     <style>
 .winter-landscape {
     position: absolute;
@@ -1392,7 +1427,8 @@ html[data-theme="light"] .winter-flake { background-color: #8ac7df; }
 
     </style>
 </head>
-<body>
+<body class="ys-home">
+    <a class="skip-link" href="#main-content" data-i18n="skipToContent">تجاوز إلى المحتوى</a>
     <script>
         try {
             window.ysBotHadPreviousVisit = Boolean(localStorage.getItem('ys-bot-language') || localStorage.getItem('discord_token') || localStorage.getItem('ys-bot-theme'));
@@ -1421,10 +1457,27 @@ html[data-theme="light"] .winter-flake { background-color: #8ac7df; }
     <header class="hero" id="home">
         <div class="winter-landscape" aria-hidden="true"></div>
         <div class="winter-lights" aria-hidden="true"></div>
+        <div class="hero-aurora" aria-hidden="true">
+            <span class="hero-aurora-grid"></span>
+            <span class="hero-aurora-blob hero-aurora-blob--one"></span>
+            <span class="hero-aurora-blob hero-aurora-blob--two"></span>
+            <span class="hero-aurora-beam"></span>
+        </div>
         <div class="top-actions" role="group" aria-label="اختصارات الموقع">
-            <a class="top-action wallet-shortcut" href="/wallet.html" aria-label="رصيدي وشحن المحفظة" title="رصيدي وشحن المحفظة">
+            <a class="revamp-brand" href="#home" aria-label="YS-Bot">
+                <img src="/ys-bot-avatar.svg" alt="" width="38" height="38">
+                <span class="revamp-brand-copy"><strong>YS-Bot</strong><small aria-hidden="true">COMMAND CENTER</small></span>
+            </a>
+            <nav class="revamp-nav" aria-label="التنقل الرئيسي في الصفحة" data-i18n-aria-label="revampNavLabel">
+                <a href="#features" data-revamp-link data-i18n="navFeatures">المزايا</a>
+                <a href="#quick-start" data-revamp-link data-i18n="navHowItWorks">كيف تبدأ</a>
+                <a href="#pricing" data-revamp-link data-i18n="navPricing">الباقات</a>
+                <a href="/support" data-i18n="navSupport">الدعم</a>
+            </nav>
+            <a class="top-action wallet-shortcut" href="/wallet.html" title="رصيدي وشحن المحفظة">
                 <span class="wallet-shortcut-copy"><small>رصيدي</small><strong id="wallet-balance-top">$0.00</strong></span>
                 <span class="wallet-shortcut-plus" aria-hidden="true">+</span>
+                <span class="xp-sr-only" data-i18n="walletAction">فتح المحفظة وشحن الرصيد</span>
             </a>
             <button class="top-action menu-toggle" id="menu-toggle" type="button" aria-label="فتح القائمة" aria-expanded="false" aria-controls="site-menu">
                 <span></span><span></span><span></span>
@@ -1461,6 +1514,7 @@ html[data-theme="light"] .winter-flake { background-color: #8ac7df; }
             <div class="site-menu-links">
                 <h3 class="menu-section-heading" data-i18n="menuGroupNavigation">التنقل</h3>
                 <a class="site-menu-link" href="#home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-6v-7h-4v7H4a1 1 0 0 1-1-1V10Z"/></svg><span data-i18n="menuHome">الرئيسية</span></a>
+                <a class="site-menu-link" href="#features"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 20 6v5c0 5-3.4 8.4-8 10-4.6-1.6-8-5-8-10V6l8-3Z"/><path d="m9 12 2 2 4-4"/></svg><span data-i18n="navFeatures">المزايا</span></a>
                 <a class="site-menu-link" href="#pricing"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M7 9h10M7 13h4"/></svg><span data-i18n="viewPlans">عرض خطط الاشتراك</span></a>
                 <a class="site-menu-link" href="#subscription-status-title"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h10M4 18h7"/><circle cx="18" cy="16" r="4"/><path d="m16.5 16 1 1 2-2"/></svg><span data-i18n="menuManageSubscription">إدارة اشتراكك</span></a>
                 <button class="site-menu-link menu-cancel-subscription" id="subscription-cancel-button" type="button" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m9 9 6 6m0-6-6 6"/></svg><span>إلغاء الاشتراك الحالي</span></button>
@@ -1655,13 +1709,17 @@ html[data-theme="light"] .winter-flake { background-color: #8ac7df; }
             <div class="hero-copy">
                 <span class="hero-eyebrow"><span class="hero-eyebrow-dot"></span> YS-BOT · SERVER SECURITY</span>
                 <h1 class="hero-title-row"><img src="/ys-bot-avatar.svg" alt="" width="76" height="76"><span data-i18n="brand">YS-Bot</span></h1>
-                <p data-i18n="tagline">حماية متقدمة وإدارة أسهل لسيرفر Discord.</p>
+                <p data-i18n="heroTagline">حماية ذكية، إدارة أسهل، ومجتمع أكثر حيوية — كل ما يحتاجه سيرفرك في مكان واحد.</p>
                 <div class="hero-buttons">
                     <a href="https://discord.com/oauth2/authorize?client_id=1546870264749494272&amp;permissions=84992&amp;scope=bot%20applications.commands" class="btn-discord" target="_blank" rel="noopener noreferrer">
                         <svg width="24" height="24" viewBox="0 0 127.14 96.36" fill="#fff" aria-hidden="true"><path d="M107.7,8.07A105.15,105.15,0,0,0,81.47,0a72.06,72.06,0,0,0-3.36,6.83A97.68,97.68,0,0,0,49,6.83,72.37,72.37,0,0,0,45.64,0,105.89,105.89,0,0,0,19.39,8.09C2.79,32.65-1.71,56.6.54,80.21h0A105.73,105.73,0,0,0,32.71,96.36,77.7,77.7,0,0,0,39.6,85.25a68.42,68.42,0,0,1-10.85-5.18c.91-.66,1.8-1.34,2.66-2a75.57,75.57,0,0,0,64.32,0c.87.68,1.76,1.36,2.66,2a68.68,68.68,0,0,1-10.87,5.19,77,77,0,0,0,6.89,11.1,105.25,105.25,0,0,0,32.19-16.14c2.64-27.38-4.51-51.11-18.91-72.15ZM42.45,65.69C36.18,65.69,31,60,31,53s5-12.74,11.43-12.74C48.9,40.21,54,45.92,53.86,53,53.86,60,48.81,65.69,42.45,65.69Zm42.24,0C78.41,65.69,73.25,60,73.25,53s5-12.74,11.44-12.74C91.13,40.21,96.2,45.92,96.06,53,96.06,60,91,65.69,84.69,65.69Z"/></svg>
                         <span data-i18n="addFree">إضافة البوت مجاناً</span>
                     </a>
                 <a id="hero-discord-login" data-discord-login-link href="https://discord.com/oauth2/authorize?client_id=1546870264749494272&amp;redirect_uri=https%3A%2F%2Fys-bot.vercel.app%2Fdashboard.html&amp;response_type=token&amp;scope=identify%20guilds%20email" class="btn btn-primary" data-i18n="discordLogin">تسجيل الدخول عبر ديسكورد</a>
+                </div>
+                <div class="hero-assurance">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8 12 2.6 2.6L16 9"/></svg>
+                    <span data-i18n="heroAssurance">ابدأ مجانًا — بدون بطاقة بنكية.</span>
                 </div>
                 <div class="hero-feature-pills" aria-label="ميزات الحماية">
                     <span class="hero-feature-pill"><svg class="feature-icon feature-icon--spam" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7.5A2.5 2.5 0 0 1 6.5 5h11A2.5 2.5 0 0 1 20 7.5v9a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 16.5z"/><path d="M8 9h8M8 12h5m-5 3h7"/><path d="m17.5 3 .7 1.8L20 5.5l-1.8.7-.7 1.8-.7-1.8-1.8-.7 1.8-.7z"/></svg>Anti-Spam</span><span class="hero-feature-pill"><svg class="feature-icon feature-icon--raid" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 20 6v5c0 5-3.4 8.4-8 10-4.6-1.6-8-5-8-10V6z"/><path d="M12 7v5m0 3h.01"/><path d="M3 3 5 5m16-2-2 2"/></svg>Anti-Raid</span><span class="hero-feature-pill"><svg class="feature-icon feature-icon--nuke" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 2 5 5 2-5 2-2 5-2-5-5-2 5-2z"/><path d="M19 15v5m-2.5-2.5h5"/></svg>Anti-Nuke</span><a class="hero-text-link" href="#pricing" data-i18n="viewPlans">عرض خطط الاشتراك</a>
@@ -1689,9 +1747,80 @@ html[data-theme="light"] .winter-flake { background-color: #8ac7df; }
         </div>
     </header>
 
+    <main id="main-content" tabindex="-1">
+    <section id="features" class="experience-section" aria-labelledby="features-title">
+        <div class="container">
+            <header class="experience-heading" data-experience-reveal>
+                <span class="experience-kicker"><i aria-hidden="true"></i><span data-i18n="featuresKicker">أكثر من مجرد بوت</span></span>
+                <h2 id="features-title" data-i18n="featuresTitle">كل ما يحتاجه سيرفرك. في مكان واحد.</h2>
+                <p data-i18n="featuresSubtitle">من الحماية والإدارة إلى الدعم والتفاعل — أدوات مترابطة صمّمناها لتخلّي إدارة مجتمعك أسهل وأكثر متعة.</p>
+            </header>
+            <div class="feature-bento">
+                <article class="feature-card feature-card--security" data-experience-reveal>
+                    <div class="feature-card-copy">
+                        <span class="feature-bento-icon" aria-hidden="true">
+                            <svg viewBox="0 0 24 24"><path d="M12 3 20 6v5c0 5-3.5 8-8 10-4.5-2-8-5-8-10V6l8-3Z"/><path d="m9 12 2 2 4-4"/></svg>
+                        </span>
+                        <span class="feature-eyebrow" data-i18n="featureSecurityLabel">حماية متعددة الطبقات</span>
+                        <h3 data-i18n="featureSecurityTitle">حماية تتكيّف مع سيرفرك</h3>
+                        <p data-i18n="featureSecurityText">طبقات حماية من السبام والغارات والتخريب، مع إعدادات واضحة تناسب حجم مجتمعك.</p>
+                        <div class="feature-chips">
+                            <span>Anti-Spam</span><span>Anti-Raid</span><span>Anti-Nuke</span>
+                        </div>
+                    </div>
+                    <div class="feature-shield" aria-hidden="true">
+                        <span class="feature-shield-glow"></span>
+                        <span class="feature-shield-ring feature-shield-ring--one"></span>
+                        <span class="feature-shield-ring feature-shield-ring--two"></span>
+                        <span class="feature-shield-ring feature-shield-ring--three"></span>
+                        <span class="feature-shield-core">
+                            <svg viewBox="0 0 24 24"><path d="M12 3 20 6v5c0 5-3.5 8-8 10-4.5-2-8-5-8-10V6l8-3Z"/><path d="m9 12 2 2 4-4"/></svg>
+                        </span>
+                    </div>
+                </article>
+                <article class="feature-card feature-card--control" data-experience-reveal>
+                    <span class="feature-bento-icon" aria-hidden="true">
+                        <svg viewBox="0 0 24 24"><path d="M4 7h8m4 0h4M4 17h4m4 0h8M12 3v8M8 13v8"/><circle cx="12" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg>
+                    </span>
+                    <h3 data-i18n="featureControlTitle">تحكّم كامل من لوحة واحدة</h3>
+                    <p data-i18n="featureControlText">أدر إعدادات سيرفرك والقنوات والرتب والترحيب والنسخ الاحتياطية من واجهة واحدة مرتّبة.</p>
+                </article>
+                <article class="feature-card feature-card--support" data-experience-reveal>
+                    <span class="feature-bento-icon" aria-hidden="true">
+                        <svg viewBox="0 0 24 24"><path d="M4 5h16v11H8l-4 4V5Z"/><path d="M8 9h8M8 12h5"/></svg>
+                    </span>
+                    <h3 data-i18n="featureSupportTitle">دعم ومجتمع بلا فوضى</h3>
+                    <p data-i18n="featureSupportText">تذاكر واقتراحات وتقارير وتحقق — كلها بأماكنها الواضحة، عشان ما تضيع طلبات أعضائك.</p>
+                </article>
+                <article class="feature-card feature-card--engage" data-experience-reveal>
+                    <span class="feature-bento-icon" aria-hidden="true">
+                        <svg viewBox="0 0 24 24"><path d="m12 3 1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8L12 3Z"/><path d="m19 16 .7 2.3L22 19l-2.3.7L19 22l-.7-2.3L16 19l2.3-.7L19 16Z"/></svg>
+                    </span>
+                    <h3 data-i18n="featureEngageTitle">تفاعل يخلّي الأعضاء يرجعون</h3>
+                    <p data-i18n="featureEngageText">ألعاب وتصويتات وتذكيرات وأعياد ميلاد والمزيد — أدوات بسيطة تبقي مجتمعك نشِطًا.</p>
+                </article>
+                <article class="feature-card feature-card--lab" data-experience-reveal>
+                    <span class="feature-bento-icon" aria-hidden="true">
+                        <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="m7 9 3 3-3 3M13 15h4"/></svg>
+                    </span>
+                    <h3 data-i18n="featureLabTitle">مساحة عمل لمشاريعك</h3>
+                    <p data-i18n="featureLabText">YS Bot Lab يجمع لك مساعد ذكاء اصطناعي ومحرر ملفات وطرفية في تطبيق سطح مكتب واحد.</p>
+                    <a class="feature-link" href="/ys-bot-lab">
+                        <span data-i18n="featureLabLink">اكتشف YS Bot Lab</span>
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-5-5 5 5-5 5"/></svg>
+                    </a>
+                </article>
+            </div>
+        </div>
+    </section>
+
     <section id="quick-start" class="quick-start-section" aria-labelledby="quick-start-title">
         <div class="container">
-            <h2 class="section-title" id="quick-start-title" data-i18n="quickStartTitle">ابدأ مع YS-Bot بثلاث خطوات</h2>
+            <header class="experience-heading experience-heading--compact">
+                <span class="experience-kicker"><i aria-hidden="true"></i><span data-i18n="quickStartKicker">ابدأ خلال دقائق</span></span>
+                <h2 class="section-title" id="quick-start-title" data-i18n="quickStartTitle">ابدأ مع YS-Bot بثلاث خطوات</h2>
+                <p data-i18n="quickStartSubtitle">ما تحتاج خبرة تقنية — أضف البوت، سجّل الدخول، واختر الخطة اللي تناسبك.</p>
+            </header>
             <div class="quick-start-grid" id="quick-start-grid">
                 <article class="quick-start-card" data-quickstart-step="invite">
                     <span class="quick-start-step" aria-hidden="true">01</span>
@@ -1716,9 +1845,13 @@ html[data-theme="light"] .winter-flake { background-color: #8ac7df; }
         </div>
     </section>
 
-    <section id="pricing" class="pricing-section">
+    <section id="pricing" class="pricing-section" aria-labelledby="pricing-title">
         <div class="container">
-            <h2 class="section-title" data-i18n="choosePlan">اختر الخطة المناسبة لسيرفرك</h2>
+            <header class="experience-heading experience-heading--compact">
+                <span class="experience-kicker"><i aria-hidden="true"></i><span data-i18n="pricingKicker">خطط مرنة لكل سيرفر</span></span>
+                <h2 class="section-title" id="pricing-title" data-i18n="choosePlan">اختر الخطة المناسبة لسيرفرك</h2>
+                <p data-i18n="pricingSubtitle">ابدأ مجانًا وارتقِ بالمزايا وقت ما يحتاج سيرفرك.</p>
+            </header>
             <div class="pricing-intro">
                 <div class="pricing-intro-copy">
                     <span class="pricing-intro-kicker">YS-BOT · PLANS</span>
@@ -1846,6 +1979,72 @@ html[data-theme="light"] .winter-flake { background-color: #8ac7df; }
             </div>
         </div>
     </section>
+
+    <section id="faq" class="experience-faq" aria-labelledby="faq-title">
+        <div class="container">
+            <header class="experience-heading" data-experience-reveal>
+                <span class="experience-kicker"><i aria-hidden="true"></i><span data-i18n="faqKicker">أسئلة شائعة</span></span>
+                <h2 id="faq-title" data-i18n="faqTitle">عندك سؤال؟ جاوبناك.</h2>
+                <p data-i18n="faqSubtitle">كل اللي تحتاج تعرفه قبل ما تبدأ رحلتك مع YS-Bot.</p>
+            </header>
+            <div class="faq-layout">
+                <div class="faq-list" data-experience-reveal>
+                    <details class="faq-item" open>
+                        <summary><span data-i18n="faqQ1">كيف أبدأ استخدام YS-Bot؟</span><span class="faq-chevron" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></span></summary>
+                        <div class="faq-answer"><p data-i18n="faqA1">اضغط «إضافة البوت مجانًا»، اختر سيرفرك، ثم أكّد الصلاحيات. بعدها سجّل الدخول عبر Discord لفتح لوحة التحكم.</p></div>
+                    </details>
+                    <details class="faq-item">
+                        <summary><span data-i18n="faqQ2">هل أحتاج إلى بطاقة بنكية للبدء؟</span><span class="faq-chevron" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></span></summary>
+                        <div class="faq-answer"><p data-i18n="faqA2">لا. تقدر تبدأ بالخطة المجانية وتضيف البوت بدون دفع. الخطط المدفوعة اختيارية إذا حبيت مزايا إضافية.</p></div>
+                    </details>
+                    <details class="faq-item">
+                        <summary><span data-i18n="faqQ3">كيف أدير إعدادات سيرفري؟</span><span class="faq-chevron" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></span></summary>
+                        <div class="faq-answer"><p data-i18n="faqA3">سجّل الدخول عبر Discord، اختر سيرفرك من لوحة التحكم، وابدأ بتعديل الإعدادات. الأقسام مرتّبة لتصل بسرعة لما تحتاجه.</p></div>
+                    </details>
+                    <details class="faq-item">
+                        <summary><span data-i18n="faqQ4">هل يحمي YS-Bot سيرفري من الهجمات؟</span><span class="faq-chevron" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></span></summary>
+                        <div class="faq-answer"><p data-i18n="faqA4">يوفر YS-Bot طبقات حماية تشمل Anti-Spam وAnti-Raid وAnti-Nuke ضمن خططه. راجع قسم الباقات لمعرفة الفروقات بين الخطط.</p></div>
+                    </details>
+                    <details class="faq-item">
+                        <summary><span data-i18n="faqQ5">ما الفرق بين الخطط؟</span><span class="faq-chevron" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></span></summary>
+                        <div class="faq-answer"><p data-i18n="faqA5">الخطة المجانية مناسبة للبدء، وBasic وVIP تضيفان مزايا مثل الحماية المتقدمة والنسخ الاحتياطي والتوثيق. تقدر تقارن كل التفاصيل في قسم الباقات.</p></div>
+                    </details>
+                </div>
+                <aside class="faq-help" data-experience-reveal>
+                    <span class="faq-help-icon" aria-hidden="true">
+                        <svg viewBox="0 0 24 24"><path d="M4 5h16v11H8l-4 4V5Z"/><path d="M8 9h8M8 12h5"/></svg>
+                    </span>
+                    <h3 data-i18n="faqHelpTitle">ما لقيت جوابك؟</h3>
+                    <p data-i18n="faqHelpText">فريق الدعم جاهز يساعدك في مشاكل التفعيل أو التقنية أو أي استفسار عن البوت.</p>
+                    <a class="faq-help-primary" href="/support"><span data-i18n="faqHelpSupport">افتح مركز الدعم</span></a>
+                    <a class="faq-help-secondary" href="https://discord.gg/r9YQMhkZJm" target="_blank" rel="noopener noreferrer">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.7 5.1a18.7 18.7 0 0 0-4.6-1.4l-.6 1.2a17.2 17.2 0 0 0-5 0l-.6-1.2a18.7 18.7 0 0 0-4.6 1.4C1.4 9.3.6 13.4 1 17.5a18.8 18.8 0 0 0 5.7 2.9l1.2-2a12 12 0 0 1-1.9-.9l.5-.4a13.4 13.4 0 0 0 11 0l.5.4a12 12 0 0 1-1.9.9l1.2 2a18.8 18.8 0 0 0 5.7-2.9c.5-4.8-.8-8.8-3.3-12.4ZM8.8 14.6c-1 0-1.8-.9-1.8-2s.8-2 1.8-2 1.8.9 1.8 2-.8 2-1.8 2Zm6.4 0c-1 0-1.8-.9-1.8-2s.8-2 1.8-2 1.8.9 1.8 2-.8 2-1.8 2Z"/></svg>
+                        <span data-i18n="faqHelpDiscord">انضم لسيرفر الدعم</span>
+                    </a>
+                </aside>
+            </div>
+        </div>
+    </section>
+
+    <section class="experience-cta" aria-labelledby="cta-title">
+        <div class="container">
+            <div class="experience-cta-inner" data-experience-reveal>
+                <div class="experience-cta-copy">
+                    <span class="experience-kicker"><i aria-hidden="true"></i><span data-i18n="ctaKicker">جاهز تبدأ؟</span></span>
+                    <h2 id="cta-title" data-i18n="ctaTitle">خلّي سيرفرك أكثر أمانًا وتنظيمًا من اليوم.</h2>
+                    <p data-i18n="ctaText">أضف YS-Bot مجانًا واستكشف الأدوات اللي تخلّي إدارة مجتمعك أسهل.</p>
+                </div>
+                <div class="experience-cta-actions">
+                    <a class="experience-cta-primary" href="https://discord.com/oauth2/authorize?client_id=1546870264749494272&amp;permissions=84992&amp;scope=bot%20applications.commands" target="_blank" rel="noopener noreferrer">
+                        <svg viewBox="0 0 127.14 96.36" aria-hidden="true"><path d="M107.7,8.07A105.15,105.15,0,0,0,81.47,0a72.06,72.06,0,0,0-3.36,6.83A97.68,97.68,0,0,0,49,6.83,72.37,72.37,0,0,0,45.64,0,105.89,105.89,0,0,0,19.39,8.09C2.79,32.65-1.71,56.6.54,80.21h0A105.73,105.73,0,0,0,32.71,96.36,77.7,77.7,0,0,0,39.6,85.25a68.42,68.42,0,0,1-10.85-5.18c.91-.66,1.8-1.34,2.66-2a75.57,75.57,0,0,0,64.32,0c.87.68,1.76,1.36,2.66,2a68.68,68.68,0,0,1-10.87,5.19,77,77,0,0,0,6.89,11.1,105.25,105.25,0,0,0,32.19-16.14c2.64-27.38-4.51-51.11-18.91-72.15ZM42.45,65.69C36.18,65.69,31,60,31,53s5-12.74,11.43-12.74C48.9,40.21,54,45.92,53.86,53,53.86,60,48.81,65.69,42.45,65.69Zm42.24,0C78.41,65.69,73.25,60,73.25,53s5-12.74,11.44-12.74C91.13,40.21,96.2,45.92,96.06,53,96.06,60,91,65.69,84.69,65.69Z"/></svg>
+                        <span data-i18n="addFree">إضافة البوت مجاناً</span>
+                    </a>
+                    <a class="experience-cta-secondary" href="#pricing" data-i18n="viewPlans">عرض خطط الاشتراك</a>
+                </div>
+            </div>
+        </div>
+    </section>
+    </main>
 
     <script>
         let billingPeriod = 'monthly';
