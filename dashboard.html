@@ -589,6 +589,7 @@
         }
     </style>
     <link rel="stylesheet" href="/refresh.css?v=radical-redesign-2">
+    <link rel="stylesheet" href="/dashboard-experience.css?v=1">
 </head>
 <body>
     <label class="settings-note" for="dashboard-language" style="display:flex;justify-content:flex-end;align-items:center;gap:8px;margin:0 auto;max-width:1000px"><span>لغة الموقع</span><select id="dashboard-language" aria-label="لغة الموقع" style="padding:8px;border-radius:8px;background:#0a1421;color:#fff;border:1px solid #33485e"><option value="ar">العربية</option><option value="en">English</option><option value="fr">Français</option><option value="es">Español</option><option value="de">Deutsch</option><option value="pt">Português</option><option value="ko">한국어</option><option value="ja">日本語</option></select></label>
@@ -714,6 +715,11 @@
                     <h4>إعدادات متقدمة — أكثر من 50 خيارًا</h4>
                     <p class="advanced-settings-intro">الخيارات المعلّمة «يعمل الآن» مرتبطة بسلوك البوت. الخيارات المعلّمة «قيد الربط» تُحفظ للسيرفر لكنها لا تغيّر سلوكه حتى يُضاف دعمها البرمجي.</p>
                     <label class="settings-search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 5 5"/></svg><input id="settings-search-input" type="search" autocomplete="off" placeholder="ابحث عن إعداد مثل: التذاكر أو السبام" aria-label="ابحث في إعدادات السيرفر"><span id="settings-search-count" class="settings-search-count" aria-live="polite"></span></label>
+                    <div class="settings-explorer">
+                        <div class="settings-explorer-copy"><strong id="settings-explorer-title">تصفح الفئات</strong><small id="settings-explorer-hint">اختر فئة للانتقال إليها، أو افتح الأقسام التي تحتاجها.</small></div>
+                        <label class="settings-explorer-picker"><span class="visually-hidden" id="settings-explorer-label">انتقل إلى فئة</span><select id="settings-explorer-select"><option value="">انتقل إلى فئة</option></select></label>
+                        <button id="collapse-settings-groups" type="button">طيّ الأقسام</button>
+                    </div>
                     <div id="advanced-settings-groups" class="advanced-groups"></div>
                 </div>
                 <section class="server-backup-tool" aria-labelledby="server-backup-title">
@@ -953,6 +959,7 @@
             closeDashboardMenu();
             if (link.getAttribute('href') !== '#guild-list') return;
             event.preventDefault();
+            if (!confirmLeaveGuildSettings()) return;
             document.getElementById('server-settings-panel').hidden = true;
             document.getElementById('server-management-layout').dataset.view = 'list';
             document.getElementById('guild-list').scrollIntoView({ behavior:'smooth', block:'start' });
@@ -966,6 +973,7 @@
             panel.scrollIntoView({ behavior:'smooth', block:'start' });
         });
         document.getElementById('back-to-guild-list').addEventListener('click', () => {
+            if (!confirmLeaveGuildSettings()) return;
             document.getElementById('server-settings-panel').hidden = true;
             document.getElementById('server-management-layout').dataset.view = 'list';
             document.getElementById('guild-list').scrollIntoView({ behavior:'smooth', block:'start' });
@@ -983,6 +991,14 @@
             ko: { button:'변경 사항 취소', confirm:'저장하지 않은 변경 사항을 모두 취소하고 마지막으로 저장한 설정을 복원할까요?', done:'변경 사항을 취소하고 마지막으로 저장한 설정을 복원했습니다.' },
             ja: { button:'変更を破棄', confirm:'未保存の変更をすべて破棄して、最後に保存した設定に戻しますか？', done:'変更を破棄し、最後に保存した設定に戻しました。' }
         };
+        Object.assign(dashboardEnglish, {
+            'تصفح الفئات': 'Browse categories',
+            'اختر فئة للانتقال إليها، أو افتح الأقسام التي تحتاجها.': 'Jump to a category or expand the sections you need.',
+            'انتقل إلى فئة': 'Jump to a category',
+            'طيّ الأقسام': 'Collapse sections',
+            'فتح الأقسام': 'Expand sections',
+            'إعادة إرسال الإمبيدات عند الحفظ': 'Resend embeds when saving'
+        });
         const verificationPanelButtonCopy = { ar:'إرسال / إعادة إرسال لوحة التحقق', en:'Send / resend verification panel', fr:'Envoyer / renvoyer le panneau de vérification', es:'Enviar / reenviar panel de verificación', de:'Verifizierungspanel senden / erneut senden', pt:'Enviar / reenviar painel de verificação', ko:'인증 패널 보내기 / 다시 보내기', ja:'認証パネルを送信 / 再送信' };
         function dashboardText(arabic) { if (dashboardLanguage === 'ar') return arabic; return (dashboardLocales[dashboardLanguage] || {})[arabic] || dashboardEnglish[arabic] || arabic; }
         Object.assign(dashboardEnglish, {
@@ -1562,32 +1578,90 @@
             if (key === 'antiLinksAllowedDomains') return 'اكتب النطاقات المسموحة مفصولة بفواصل، مثل: example.com, discord.com.';
             return `اضبط «${labelText}» ثم اضغط «حفظ الإعدادات». يقرأ البوت التغيير تلقائيًا خلال ثوانٍ؛ راجع الملاحظة الخاصة بالقسم لمعرفة الصلاحيات المطلوبة.`;
         }
+        let settingsSearchOpenState = null;
+        function normalizeSettingsSearch(value) {
+            return String(value || '').normalize('NFKD').replace(/[\u064B-\u065F\u0670\u0640]/g, '')
+                .replace(/[أإآٱ]/g, 'ا').replace(/ى/g, 'ي').toLocaleLowerCase().trim();
+        }
+        function updateSettingsExplorer() {
+            const picker = document.getElementById('settings-explorer-select');
+            const collapse = document.getElementById('collapse-settings-groups');
+            const groups = [...document.querySelectorAll('#advanced-settings-groups .advanced-group')];
+            if (!picker || !collapse) return;
+            document.getElementById('settings-explorer-title').textContent = dashboardText('تصفح الفئات');
+            document.getElementById('settings-explorer-hint').textContent = dashboardText('اختر فئة للانتقال إليها، أو افتح الأقسام التي تحتاجها.');
+            document.getElementById('settings-explorer-label').textContent = dashboardText('انتقل إلى فئة');
+            const placeholder = document.createElement('option');
+            placeholder.value = ''; placeholder.textContent = dashboardText('انتقل إلى فئة');
+            picker.replaceChildren(placeholder);
+            groups.forEach((group, index) => {
+                const option = document.createElement('option');
+                option.value = String(index);
+                option.textContent = dashboardText(group.dataset.groupTitle);
+                picker.appendChild(option);
+                group.addEventListener('toggle', updateSettingsCollapseLabel);
+            });
+            updateSettingsCollapseLabel();
+        }
+        function updateSettingsCollapseLabel() {
+            const button = document.getElementById('collapse-settings-groups');
+            const visible = [...document.querySelectorAll('#advanced-settings-groups .advanced-group')].filter(group => !group.hidden);
+            if (!button) return;
+            const anyOpen = visible.some(group => group.open);
+            button.textContent = dashboardText(anyOpen ? 'طيّ الأقسام' : 'فتح الأقسام');
+            button.disabled = !visible.length;
+        }
+        document.getElementById('settings-explorer-select').addEventListener('change', (event) => {
+            if (event.target.value === '') return;
+            const index = Number(event.target.value);
+            document.getElementById('settings-search-input').value = '';
+            filterAdvancedSettings();
+            const group = document.querySelectorAll('#advanced-settings-groups .advanced-group')[index];
+            if (group) {
+                activeDashboardGroupIndex = index;
+                group.open = true;
+                group.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                group.querySelector('summary')?.focus({ preventScroll: true });
+            }
+            event.target.value = '';
+        });
+        document.getElementById('collapse-settings-groups').addEventListener('click', () => {
+            const groups = [...document.querySelectorAll('#advanced-settings-groups .advanced-group')].filter(group => !group.hidden);
+            const open = !groups.some(group => group.open);
+            groups.forEach(group => { group.open = open; });
+            updateSettingsCollapseLabel();
+        });
         function filterAdvancedSettings() {
             const root = document.getElementById('advanced-settings-groups');
             const search = document.getElementById('settings-search-input');
             const count = document.getElementById('settings-search-count');
             if (!root || !search || !count) return;
-            const query = search.value.trim().toLocaleLowerCase();
+            const query = normalizeSettingsSearch(search.value);
+            const groups = [...root.querySelectorAll('.advanced-group')];
+            if (query && !settingsSearchOpenState) settingsSearchOpenState = new Map(groups.map(group => [group, group.open]));
+            if (!query && settingsSearchOpenState) {
+                groups.forEach(group => { if (settingsSearchOpenState.has(group)) group.open = settingsSearchOpenState.get(group); });
+                settingsSearchOpenState = null;
+            }
             let matches = 0;
             root.querySelectorAll('.advanced-group').forEach((group, index) => {
-                const heading = group.querySelector('summary')?.textContent.toLocaleLowerCase() || '';
+                const heading = normalizeSettingsSearch(group.querySelector('summary')?.textContent);
                 const groupMatches = query && heading.includes(query);
                 let visibleInGroup = 0;
                 group.querySelectorAll('.advanced-field').forEach((field) => {
-                    const searchable = `${field.textContent} ${field.querySelector('[data-advanced-setting]')?.value || ''}`.toLocaleLowerCase();
+                    const searchable = normalizeSettingsSearch(`${field.textContent} ${field.querySelector('[data-advanced-setting]')?.value || ''}`);
                     const visible = !query || groupMatches || searchable.includes(query);
                     field.hidden = !visible;
                     const category = field.querySelector('.settings-result-category');
                     if (category) category.hidden = !query;
                     if (visible) visibleInGroup++;
                 });
-                const isMobileAccordion = window.matchMedia('(max-width: 780px)').matches;
-                group.hidden = query ? visibleInGroup === 0 : (!isMobileAccordion && index !== activeDashboardGroupIndex);
+                group.hidden = query ? visibleInGroup === 0 : false;
                 if (query && visibleInGroup) group.open = true;
-                if (!query) group.open = isMobileAccordion ? false : index === activeDashboardGroupIndex;
                 matches += visibleInGroup;
             });
             count.textContent = query ? (dashboardLanguage === 'ar' ? `${matches} إعداد` : `${matches} settings`) : '';
+            updateSettingsCollapseLabel();
         }
         document.getElementById('jump-advanced-security').addEventListener('click', () => {
             const group = document.getElementById('advanced-protection-settings');
@@ -1821,6 +1895,24 @@
             });
         }
         let savedGuildSettingsSnapshot = null;
+        function confirmLeaveGuildSettings() {
+            if (!selectedGuildId || !savedGuildSettingsSnapshot || currentGuildSettingsSnapshot() === savedGuildSettingsSnapshot) return true;
+            const message = dashboardLanguage === 'ar' ? 'لديك تغييرات غير محفوظة. هل تريد تجاهلها والمتابعة؟' : 'You have unsaved changes. Discard them and continue?';
+            if (!window.confirm(message)) return false;
+            const saved = JSON.parse(savedGuildSettingsSnapshot);
+            document.getElementById('setting-command-prefix').value = saved.commandPrefix;
+            document.getElementById('setting-anti-spam').checked = saved.antiSpam;
+            document.getElementById('setting-anti-links').checked = saved.antiLinks;
+            renderAdvancedSettings(saved.advanced || {});
+            refreshGuildSettingsDirtyState();
+            return true;
+        }
+        window.addEventListener('beforeunload', (event) => {
+            if (selectedGuildId && savedGuildSettingsSnapshot && currentGuildSettingsSnapshot() !== savedGuildSettingsSnapshot) {
+                event.preventDefault();
+                event.returnValue = '';
+            }
+        });
         function refreshGuildSettingsDirtyState() {
             if (!selectedGuildId || !savedGuildSettingsSnapshot) return;
             const status = document.getElementById('guild-settings-status');
@@ -2135,6 +2227,7 @@
         }
         function renderAdvancedSettings(values = {}) {
             const root = document.getElementById('advanced-settings-groups');
+            settingsSearchOpenState = null;
             serverActivityPanelNode ||= document.getElementById('server-activity-panel');
             root.replaceChildren();
             advancedSettingGroups.forEach((group) => {
@@ -2303,6 +2396,13 @@
                         });
                     };
                     countSelect.addEventListener('change', renderCards); renderCards(); section.appendChild(cards);
+                    const resendLabel = document.createElement('label');
+                    resendLabel.className = 'embed-resend-option';
+                    const resend = document.createElement('input');
+                    resend.type = 'checkbox';
+                    resend.id = 'resend-embeds-on-save';
+                    resendLabel.append(resend, document.createTextNode(dashboardText('إعادة إرسال الإمبيدات عند الحفظ')));
+                    section.appendChild(resendLabel);
                     const sendStatus = document.createElement('p');
                     sendStatus.id = 'embed-send-status';
                     sendStatus.className = 'settings-note';
@@ -2313,6 +2413,7 @@
             });
             renderDashboardMenuGroups();
             if (activeDashboardGroupIndex >= advancedSettingGroups.length) activeDashboardGroupIndex = 0;
+            updateSettingsExplorer();
             filterAdvancedSettings();
         }
 
@@ -2492,6 +2593,7 @@
         }
 
         async function openGuildSettings(guild) {
+            if (selectedGuildId && selectedGuildId !== guild.id && !confirmLeaveGuildSettings()) return;
             selectedGuildId = guild.id;
             selectedGuild = guild;
             savedGuildSettingsSnapshot = null;
@@ -2760,6 +2862,12 @@
             finally { button.disabled = !profilePremiumActive; }
         });
 
+        async function fetchSettingsWithTimeout(url, options = {}) {
+            const controller = new AbortController();
+            const timer = setTimeout(() => controller.abort(), 25000);
+            try { return await fetch(url, { ...options, signal: controller.signal }); }
+            finally { clearTimeout(timer); }
+        }
         document.getElementById('save-guild-settings').addEventListener('click', async () => {
             const status = document.getElementById('guild-settings-status');
             const saveButton = document.getElementById('save-guild-settings');
@@ -2783,12 +2891,13 @@
             status.textContent = dashboardLanguage === 'en' ? 'Saving...' : 'جاري الحفظ...';
             status.style.color = '#9aabba';
             const savingGuildId = selectedGuildId;
+            const resendEmbeds = Boolean(document.getElementById('resend-embeds-on-save')?.checked);
             const submittedSettingsSnapshot = currentGuildSettingsSnapshot();
             let previousAdvancedSettings = {};
             try { previousAdvancedSettings = savedGuildSettingsSnapshot ? JSON.parse(savedGuildSettingsSnapshot).advanced || {} : {}; } catch {}
             try {
                 const advancedSettings = readAdvancedSettings();
-                const response = await fetch(`/api/guild-settings/${encodeURIComponent(savingGuildId)}`, {
+                const response = await fetchSettingsWithTimeout(`/api/guild-settings/${encodeURIComponent(savingGuildId)}`, {
                     method: 'PUT',
                     headers: {
                         authorization: `Bearer ${localStorage.getItem('discord_token')}`,
@@ -2803,7 +2912,7 @@
                 });
                 const result = await response.json().catch(() => ({}));
                 if (!response.ok || !result.saved) throw new Error(result.error || 'تعذر حفظ الإعدادات');
-                const verificationResponse = await fetch(`/api/guild-settings/${encodeURIComponent(savingGuildId)}`, {
+                const verificationResponse = await fetchSettingsWithTimeout(`/api/guild-settings/${encodeURIComponent(savingGuildId)}`, {
                     headers: { authorization: `Bearer ${localStorage.getItem('discord_token')}` },
                     cache: 'no-store'
                 });
@@ -2843,7 +2952,7 @@
                 const embedsToSend = Array.isArray(configuredEmbeds) ? configuredEmbeds.filter((embed) => embed.title?.trim() || embed.description?.trim()) : [];
                 const hasEmbedContent = embedsToSend.length > 0;
                     const embedStatus = document.getElementById('embed-send-status');
-                if (hasEmbedContent && embedStatus) {
+                if (hasEmbedContent && embedStatus && (resendEmbeds || previousAdvancedSettings.customEmbedsJson !== advancedSettings.customEmbedsJson)) {
                     const missingRoom = embedsToSend.findIndex((embed) => !/^\d{17,20}$/.test(String(embed.channelId || '').trim()));
                     if (missingRoom >= 0) {
                         embedStatus.textContent = `تم الحفظ. ضع معرّف روم صحيحًا للإمبيد رقم ${missingRoom + 1} حتى يرسله البوت.`;
@@ -2909,7 +3018,9 @@
                     }
                 }
             } catch (error) {
-                status.textContent = error.message;
+                status.textContent = error.name === 'AbortError'
+                    ? (dashboardLanguage === 'en' ? 'The request timed out. Reload settings to check whether the save completed before retrying.' : 'انتهت مهلة الطلب. أعد تحميل الإعدادات للتأكد من الحفظ قبل المحاولة مجددًا.')
+                    : error.message;
                 status.style.color = '#fca5a5';
             } finally {
                 if (selectedGuildId === savingGuildId) saveButton.disabled = !savedGuildSettingsSnapshot;
