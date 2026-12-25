@@ -2777,4 +2777,37 @@ html[data-theme="light"] body.ys-home .experience-cta {
         transform: none !important;
     }
 }
+
+/* Interactive dashboard preview */
+.dashboard-showcase { padding: clamp(36px, 6vw, 78px) 20px; }
+.showcase-layout { display: grid; grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr); align-items: center; gap: clamp(24px, 5vw, 70px); }
+.showcase-copy h2 { margin: 14px 0 10px; color: #eef7fa; font-size: clamp(1.8rem, 3.8vw, 3rem); line-height: 1.3; }
+.showcase-copy p { max-width: 510px; color: #aebfc9; line-height: 1.85; }
+.showcase-tabs { display: flex; flex-wrap: wrap; gap: 7px; margin: 20px 0; }
+.showcase-tabs button, .showcase-action { display: inline-flex; align-items: center; justify-content: center; min-height: 42px; border: 1px solid #30475a; border-radius: 10px; padding: 9px 15px; background: #142638; color: #dcecf1; font: 700 .95rem 'Tajawal', sans-serif; cursor: pointer; text-decoration: none; }
+.showcase-tabs button[aria-pressed="true"] { border-color: #4cccb5; background: #173d3e; color: #a5f4e4; }
+.showcase-action { background: #159b8c; border-color: #36bba7; color: white; }
+.showcase-window { overflow: hidden; border: 1px solid #315065; border-radius: 19px; background: #101f2d; box-shadow: 0 20px 55px #0003; }
+.showcase-window-bar { display: flex; align-items: center; justify-content: space-between; padding: 12px 16px; border-bottom: 1px solid #2a4053; color: #9eb3c3; font: 600 .7rem system-ui, sans-serif; direction: ltr; }
+.showcase-dots { display: flex; gap: 5px; }
+.showcase-dots i { width: 7px; height: 7px; border-radius: 50%; background: #55d4bc; }
+.showcase-dots i:nth-child(2) { background: #e8bd67; }
+.showcase-dots i:nth-child(3) { background: #df817d; }
+.showcase-window-body { display: grid; gap: 10px; padding: clamp(16px, 3vw, 28px); }
+.showcase-window-title { display: flex; align-items: center; gap: 12px; margin-bottom: 6px; }
+.showcase-window-title div { display: grid; gap: 3px; }
+.showcase-window-title small { color: #95aabb; }
+.showcase-window-title strong { color: #edf7fa; font-size: 1.25rem; }
+.showcase-window-icon { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 12px; background: #173d3e; color: #70e2ca; }
+.showcase-window-icon svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.showcase-option { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 12px; border: 1px solid #293e50; border-radius: 10px; background: #142638; color: #d9e7ed; }
+.showcase-option-value { color: #91dacc; font-size: .8rem; }
+@media (max-width: 760px) { .showcase-layout { grid-template-columns: minmax(0, 1fr); } }
+.showcase-tabs button:focus-visible, .showcase-action:focus-visible { outline: 2px solid #55dfc6; outline-offset: 3px; }
+html[data-theme="light"] .showcase-copy h2 { color: #142638; }
+html[data-theme="light"] .showcase-copy p { color: #43566a; }
+html[data-theme="light"] .showcase-window { background: #f1f7fa; border-color: #b7cbd7; }
+html[data-theme="light"] .showcase-window-title strong { color: #163044; }
+html[data-theme="light"] .showcase-option, html[data-theme="light"] .showcase-tabs button { background: #e4eff4; color: #163044; border-color: #b7cbd7; }
+html[data-theme="light"] .showcase-option-value { color: #176d61; }
 /* END YS HOME EXPERIENCE */

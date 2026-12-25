@@ -589,6 +589,7 @@
         }
     </style>
     <link rel="stylesheet" href="/refresh.css?v=radical-redesign-2">
+    <link rel="stylesheet" href="/dashboard-experience.css?v=1">
     <style>
 /* Dashboard workspace layout and responsive controls */
 .visually-hidden {
@@ -844,6 +845,19 @@
                     <article class="dashboard-summary-card"><small>خطة السيرفر</small><strong id="summary-plan">Free</strong></article>
                     <article class="dashboard-summary-card"><small>الحمايات المفعّلة</small><strong id="summary-protections">0 مفعّلة</strong></article>
                 </div>
+                <section class="dashboard-quick-guide" id="dashboard-quick-guide" aria-labelledby="dx-guide-title">
+                    <div class="dashboard-quick-guide-head">
+                        <div><h4 id="dx-guide-title">دليل الإعدادات</h4><p class="dx-guide-hint">اختر فئة للوصول إلى إعداداتها مباشرة، أو ابحث عن خيار محدد.</p></div>
+                        <button class="dx-search-launch" type="button">
+                            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/></svg>
+                            <span class="dx-search-label">بحث في الإعدادات</span><kbd>Ctrl K</kbd>
+                        </button>
+                    </div>
+                    <div class="dx-category-grid"></div>
+                    <div class="dx-category-panel" id="dx-category-panel" hidden>
+                        <h5></h5><div class="dx-group-links"></div>
+                    </div>
+                </section>
                 <details class="dashboard-insights">
                     <summary><span>نظرة عامة ودليل الإعداد</span><small class="dashboard-insights-hint">الإحصاءات والشروحات — اضغط للعرض</small></summary>
                     <div class="dashboard-insights-content">
@@ -3261,6 +3275,99 @@
         applyDashboardLanguage(dashboardLanguage);
         renderProfileThemeOptions();
         initDashboard();
+    </script>
+    <script>
+    (() => {
+        const guide = document.getElementById('dashboard-quick-guide');
+        const categories = document.getElementById('dashboard-menu-categories');
+        const language = document.getElementById('dashboard-language');
+        const search = document.getElementById('settings-search-input');
+        if (!guide || !categories || !language || !search) return;
+        const grid = guide.querySelector('.dx-category-grid');
+        const panel = guide.querySelector('.dx-category-panel');
+        const panelTitle = panel.querySelector('h5');
+        const links = panel.querySelector('.dx-group-links');
+        const copy = {
+            ar: ['دليل الإعدادات', 'اختر فئة للوصول إلى إعداداتها مباشرة، أو ابحث عن خيار محدد.', 'بحث في الإعدادات', 'إعدادات', 'الحماية', 'الألعاب والتفاعل', 'الإشراف', 'الأعضاء', 'المجتمع والخدمات', 'أدوات السيرفر'],
+            en: ['Settings guide', 'Choose a category to browse its settings, or search for an option.', 'Search settings', 'settings', 'Protection', 'Games & engagement', 'Moderation', 'Members', 'Community & services', 'Server tools'],
+            fr: ['Guide des réglages', 'Choisissez une catégorie ou recherchez une option.', 'Rechercher', 'réglages', 'Protection', 'Jeux et activités', 'Modération', 'Membres', 'Communauté et services', 'Outils du serveur'],
+            es: ['Guía de ajustes', 'Elige una categoría o busca una opción.', 'Buscar ajustes', 'ajustes', 'Protección', 'Juegos y actividad', 'Moderación', 'Miembros', 'Comunidad y servicios', 'Herramientas'],
+            de: ['Einstellungsübersicht', 'Wähle eine Kategorie oder suche nach einer Option.', 'Einstellungen suchen', 'Optionen', 'Schutz', 'Spiele & Aktivität', 'Moderation', 'Mitglieder', 'Community & Dienste', 'Serverwerkzeuge'],
+            pt: ['Guia de configurações', 'Escolha uma categoria ou procure uma opção.', 'Buscar configurações', 'opções', 'Proteção', 'Jogos e atividade', 'Moderação', 'Membros', 'Comunidade e serviços', 'Ferramentas'],
+            ko: ['설정 안내', '카테고리를 선택하거나 옵션을 검색하세요.', '설정 검색', '설정', '보호', '게임 및 활동', '관리', '멤버', '커뮤니티 및 서비스', '서버 도구'],
+            ja: ['設定ガイド', 'カテゴリーを選ぶか、設定項目を検索してください。', '設定を検索', '項目', '保護', 'ゲームと交流', 'モデレーション', 'メンバー', 'コミュニティとサービス', 'サーバーツール']
+        };
+        const tones = ['protection', 'games', 'moderation', 'members', 'community', 'tools'];
+        let active = '';
+        function currentCopy() { return copy[language.value] || copy.ar; }
+        function render() {
+            const t = currentCopy();
+            guide.querySelector('h4').textContent = t[0];
+            guide.querySelector('.dx-guide-hint').textContent = t[1];
+            guide.querySelector('.dx-search-label').textContent = t[2];
+            grid.replaceChildren();
+            links.replaceChildren();
+            tones.forEach((tone, index) => {
+                const category = categories.querySelector('[data-menu-category="' + tone + '"]');
+                if (!category) return;
+                const originals = [...category.querySelectorAll('button')];
+                const button = document.createElement('button');
+                button.type = 'button';
+                button.className = 'dx-category';
+                button.setAttribute('aria-expanded', String(active === tone));
+                button.setAttribute('aria-controls', 'dx-category-panel');
+                const icon = document.createElement('span');
+                icon.className = 'dx-category-icon';
+                icon.setAttribute('aria-hidden', 'true');
+                const sourceIcon = category.closest('details')?.querySelector('summary .dashboard-nav-icon svg');
+                if (sourceIcon) icon.append(sourceIcon.cloneNode(true));
+                const text = document.createElement('span');
+                text.className = 'dx-category-copy';
+                const title = document.createElement('strong');
+                title.textContent = t[4 + index];
+                const count = document.createElement('small');
+                count.textContent = new Intl.NumberFormat(language.value || 'ar').format(originals.length) + ' ' + t[3];
+                text.append(title, count);
+                button.append(icon, text);
+                button.addEventListener('click', () => {
+                    active = active === tone ? '' : tone;
+                    render();
+                    grid.querySelector('[data-tone="' + tone + '"]')?.focus({ preventScroll: true });
+                });
+                button.dataset.tone = tone;
+                grid.append(button);
+                if (active === tone) {
+                    panelTitle.textContent = t[4 + index];
+                    originals.forEach(original => {
+                        const link = document.createElement('button');
+                        link.type = 'button';
+                        link.className = 'dx-group-link';
+                        link.textContent = original.textContent.trim();
+                        link.addEventListener('click', () => original.click());
+                        links.append(link);
+                    });
+                }
+            });
+            panel.hidden = !active;
+        }
+        function focusSearch() {
+            if (search.disabled) return;
+            search.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'center' });
+            search.focus({ preventScroll: true });
+        }
+        guide.querySelector('.dx-search-launch').addEventListener('click', focusSearch);
+        document.addEventListener('keydown', event => {
+            if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k' &&
+                !document.getElementById('server-settings-panel').hidden &&
+                !document.querySelector('.modal.active')) {
+                event.preventDefault();
+                focusSearch();
+            }
+        });
+        language.addEventListener('change', render);
+        new MutationObserver(render).observe(categories, { childList: true, subtree: true });
+        render();
+    })();
     </script>
     <script src="button-effects.js" defer></script>
 </body>

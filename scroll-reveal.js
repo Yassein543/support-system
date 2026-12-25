@@ -450,6 +450,22 @@
         }
     };
 
+    // Localized copy for the illustrative dashboard tour.
+    const showcaseKeys = ['showcaseKicker','showcaseTitle','showcaseIntro','showcaseWelcome','showcaseGames','showcaseTickets','showcaseAction','showcaseExample','showcaseWelcomeOne','showcaseWelcomeTwo','showcaseGamesOne','showcaseGamesTwo','showcaseTicketsOne','showcaseTicketsTwo','showcaseSelect','showcaseCustomize'];
+    const showcaseCopy = {
+        ar: ['جولة في لوحة التحكم','إعدادات واضحة، وإدارة أسهل.','استكشف أمثلة من أدوات اللوحة قبل الدخول. اختر موضوعًا لتشاهد كيف تُرتّب الخيارات.','الترحيب','الألعاب','التذاكر','افتح لوحة التحكم','معاينة توضيحية','قناة الترحيب','رسالة الترحيب','نوع اللعبة','إعدادات اللعبة','قناة التذاكر','فريق الدعم','اختيار','تخصيص'],
+        en: ['Dashboard tour','Clear settings, easier management.','Explore examples of the dashboard tools. Choose a topic to see how options are organized.','Welcome','Games','Tickets','Open dashboard','Illustrative preview','Welcome channel','Welcome message','Game type','Game settings','Ticket channel','Support team','Select','Customize'],
+        fr: ['Visite du tableau de bord','Des réglages clairs, une gestion simple.','Explorez les outils du tableau de bord. Choisissez un sujet pour voir les options.','Accueil','Jeux','Tickets','Ouvrir le tableau de bord','Aperçu illustratif','Salon d’accueil','Message de bienvenue','Type de jeu','Réglages du jeu','Salon des tickets','Équipe de support','Choisir','Personnaliser'],
+        es: ['Recorrido del panel','Ajustes claros, gestión sencilla.','Explora ejemplos del panel. Elige un tema para ver las opciones.','Bienvenida','Juegos','Tickets','Abrir panel','Vista ilustrativa','Canal de bienvenida','Mensaje de bienvenida','Tipo de juego','Ajustes del juego','Canal de tickets','Equipo de soporte','Elegir','Personalizar'],
+        de: ['Dashboard-Rundgang','Klare Einstellungen, einfachere Verwaltung.','Entdecke Beispiele im Dashboard. Wähle ein Thema für die Optionen.','Willkommen','Spiele','Tickets','Dashboard öffnen','Illustrative Vorschau','Willkommenskanal','Willkommensnachricht','Spieltyp','Spieleinstellungen','Ticketkanal','Support-Team','Auswählen','Anpassen'],
+        pt: ['Tour do painel','Configurações claras, gestão fácil.','Explore exemplos do painel. Escolha um tema para ver as opções.','Boas-vindas','Jogos','Tickets','Abrir painel','Prévia ilustrativa','Canal de boas-vindas','Mensagem de boas-vindas','Tipo de jogo','Configurações do jogo','Canal de tickets','Equipe de suporte','Selecionar','Personalizar'],
+        ko: ['대시보드 둘러보기','명확한 설정과 쉬운 관리','대시보드 도구의 예시를 살펴보세요. 주제를 선택해 옵션을 확인하세요.','환영','게임','티켓','대시보드 열기','예시 화면','환영 채널','환영 메시지','게임 유형','게임 설정','티켓 채널','지원 팀','선택','맞춤 설정'],
+        ja: ['ダッシュボード紹介','わかりやすい設定で管理を簡単に。','テーマを選んでダッシュボードの設定例を確認しましょう。','歓迎','ゲーム','チケット','ダッシュボードを開く','表示例','歓迎チャンネル','歓迎メッセージ','ゲームの種類','ゲーム設定','チケットチャンネル','サポートチーム','選択','カスタマイズ']
+    };
+    Object.entries(showcaseCopy).forEach(([language, values]) => {
+        if (experienceCopy[language]) showcaseKeys.forEach((key, index) => { experienceCopy[language][key] = values[index]; });
+    });
+
     // Merge the new copy into the translations object owned by index.html.
     if (typeof translations === 'object' && translations) {
         Object.keys(experienceCopy).forEach((language) => {
@@ -463,6 +479,31 @@
             // The page already renders its default Arabic markup if storage or
             // another integration is unavailable. Never block boot for this.
         }
+    }
+
+    // Preview tabs only change the example shown on this page.
+    const showcase = document.querySelector('.dashboard-showcase');
+    if (showcase) {
+        const topics = {
+            welcome: ['showcaseWelcome','showcaseWelcomeOne','showcaseWelcomeTwo'],
+            games: ['showcaseGames','showcaseGamesOne','showcaseGamesTwo'],
+            tickets: ['showcaseTickets','showcaseTicketsOne','showcaseTicketsTwo']
+        };
+        showcase.querySelectorAll('[data-showcase]').forEach(button => {
+            button.addEventListener('click', () => {
+                const keys = topics[button.dataset.showcase];
+                if (!keys) return;
+                showcase.querySelectorAll('[data-showcase]').forEach(item => item.setAttribute('aria-pressed', String(item === button)));
+                const options = showcase.querySelectorAll('.showcase-option > span:first-child');
+                const fields = [showcase.querySelector('#showcase-topic'), options[0], options[1]];
+                const language = document.documentElement.lang || 'ar';
+                fields.forEach((field, index) => {
+                    if (!field) return;
+                    field.dataset.i18n = keys[index];
+                    field.textContent = translations[language]?.[keys[index]] || translations.ar[keys[index]];
+                });
+            });
+        });
     }
 
     const reduceMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
