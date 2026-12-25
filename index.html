@@ -1346,8 +1346,8 @@
         }
     </style>
     <link rel="stylesheet" href="/refresh.css?v=professional-1">
-    <link rel="stylesheet" href="/scroll-reveal.css?v=experience-2">
-    <script src="/scroll-reveal.js?v=experience-2" defer></script>
+    <link rel="stylesheet" href="/scroll-reveal.css?v=experience-3">
+    <script src="/scroll-reveal.js?v=experience-3" defer></script>
     <style>
 .winter-landscape {
     position: absolute;
@@ -1523,6 +1523,16 @@ html[data-theme="light"] .winter-flake { background-color: #8ac7df; }
                 <h3 class="menu-section-heading" data-i18n="menuGroupAccount">الحساب</h3>
                 <a class="site-menu-link" href="https://www.paypal.com/myaccount/activities/" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h9l4 4v14H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Z"/><path d="M14 3v5h5M8 12h8M8 16h5"/></svg><span data-i18n="billingHistory">الفواتير والمعاملات</span></a>
                 <h3 class="menu-section-heading" data-i18n="menuGroupHelp">الدعم والمعلومات</h3>
+                <button class="site-menu-link news-menu-toggle" id="ys-news-toggle" type="button" aria-expanded="false" aria-controls="ys-news-panel">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="15" rx="2"/><path d="M7 9h5v5H7zM15 9h3m-3 4h3M7 17h11"/></svg>
+                    <span data-i18n="newsMenuTitle">أخبار YS-Bot</span>
+                </button>
+                <section class="important-notice-panel ys-news-panel" id="ys-news-panel" aria-labelledby="ys-news-heading" hidden>
+                    <time datetime="2026-12-25" data-i18n="plansNewsDate">25 ديسمبر 2026</time>
+                    <h3 id="ys-news-heading" data-i18n="plansNewsTitle">جميع الباقات المدفوعة مغلقة مؤقتًا 🔒</h3>
+                    <p data-i18n="plansNewsMessage">أهلًا بالجميع، أوقفنا الاشتراكات المدفوعة مؤقتًا بسبب مشكلة برمجية في معالجة الدفع قد تؤخر وصول الأموال إلينا. نعمل على إصلاحها وسنعلن عن إعادة فتح الباقات فور جاهزيتها. البوت والخطة المجانية ما زالا متاحين.</p>
+                    <p class="ys-news-apology" data-i18n="plansNewsApology">نعتذر عن أي إزعاج، وشكرًا لصبركم وتفهّمكم.</p>
+                </section>
                 <button class="site-menu-link" id="important-notice-toggle" type="button" aria-expanded="false" aria-controls="important-notice-panel"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 2.8 19a1.5 1.5 0 0 0 1.3 2.2h15.8a1.5 1.5 0 0 0 1.3-2.2L12 3Z"/><path d="M12 9v4m0 3h.01"/></svg><span data-i18n="importantNoticeTitle">تنويه هام</span></button>
                 <section class="important-notice-panel" id="important-notice-panel" aria-labelledby="important-notice-heading" hidden>
                     <h3 id="important-notice-heading" data-i18n="importantNoticeHeading">تنويه بخصوص الاشتراكات</h3>
@@ -1906,6 +1916,10 @@ html[data-theme="light"] .winter-flake { background-color: #8ac7df; }
                     <path d="M354 104h16M362 96v16" stroke="#6CE2D0" stroke-opacity=".72" stroke-width="2" stroke-linecap="round"/>
                 </svg>
             </div>
+            <aside class="plans-paused-notice" id="plans-paused-notice" role="note">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 4v3"/></svg>
+                <div><strong data-i18n="plansNewsTitle">جميع الباقات المدفوعة مغلقة مؤقتًا 🔒</strong><p data-i18n="plansPausedShort">الاشتراكات الجديدة متوقفة مؤقتًا حتى إصلاح مشكلة الدفع. الخطة المجانية متاحة.</p></div>
+            </aside>
             <div class="billing-selector">
                 <fieldset aria-describedby="billing-note">
                     <legend data-i18n="billingPeriodLabel">مدة الخطة</legend>
@@ -1968,8 +1982,8 @@ html[data-theme="light"] .winter-flake { background-color: #8ac7df; }
                         <li data-plan-feature="basic3">اختر مدة الإسكات من دقيقة إلى 24 ساعة.</li>
                         <li data-plan-feature="basic4">رصد الحسابات الجديدة أثناء الغارات وتحديد الإجراء.</li>
                     </ul>
-                    <div id="paypal-button-basic"></div>
-                    <button class="btn wallet-buy-button" id="wallet-buy-basic" type="button">شراء باستخدام رصيدي</button>
+                    <div id="paypal-button-basic"></div><span class="plan-paused-label" data-i18n="plansPausedLabel">مغلق مؤقتًا</span>
+                    <button class="btn wallet-buy-button" id="wallet-buy-basic" type="button" hidden disabled>شراء باستخدام رصيدي</button>
                 </div>
 
                 <div class="card vip">
@@ -1981,15 +1995,15 @@ html[data-theme="light"] .winter-flake { background-color: #8ac7df; }
                         <li data-plan-feature="vip3">استثناء قنوات محددة من القفل وتنبيه رتبة المشرفين.</li>
                         <li data-plan-feature="vip4">اختر مدة القفل من دقيقة إلى 60 دقيقة.</li>
                     </ul>
-                    <div id="paypal-button-vip"></div>
-                    <button class="btn wallet-buy-button" id="wallet-buy-vip" type="button">شراء باستخدام رصيدي</button>
+                    <div id="paypal-button-vip"></div><span class="plan-paused-label" data-i18n="plansPausedLabel">مغلق مؤقتًا</span>
+                    <button class="btn wallet-buy-button" id="wallet-buy-vip" type="button" hidden disabled>شراء باستخدام رصيدي</button>
                 </div>
 
                 <div class="card premium-plan">
                     <span class="premium-offer-badge" data-premium-offer="badge">عرض إطلاق مجاني</span>
                     <h3 data-premium-offer="title">Premium</h3>
                     <div class="price">$0 <span data-premium-offer="month">/ شهر مجاني</span></div>
-                    <p class="premium-offer-countdown" id="premium-offer-countdown">العرض متاح لمدة 20 يومًا</p>
+                    <p class="premium-offer-countdown" id="premium-offer-countdown" hidden>العرض متاح لمدة 20 يومًا</p>
                     <ul>
                         <li data-premium-offer="feature1">كل مزايا VIP المتاحة حاليًا.</li>
                         <li data-premium-offer="feature2">شارة Premium مميزة في حالة عضوية السيرفر.</li>
@@ -1997,7 +2011,7 @@ html[data-theme="light"] .winter-flake { background-color: #8ac7df; }
                         <li data-premium-offer="feature4">المطالبة بالعرض مرة واحدة لكل حساب وسيرفر.</li>
                         <li data-plan-feature="premiumImage">ميزة Premium: ارفع صورة مخصصة لبطاقة إحصاءاتك في /profile.</li>
                     </ul>
-                    <button class="btn premium-claim-button" id="premium-offer-button" data-premium-offer="claim" type="button">فعّل عرض Premium المجاني</button>
+                    <span class="plan-paused-label" data-i18n="plansPausedLabel">مغلق مؤقتًا</span><button class="btn premium-claim-button" id="premium-offer-button" data-premium-offer="claim" type="button" hidden disabled>فعّل عرض Premium المجاني</button>
                 </div>
 
             </div>
@@ -2375,12 +2389,31 @@ html[data-theme="light"] .winter-flake { background-color: #8ac7df; }
         });
         document.addEventListener('DOMContentLoaded', loadSubscriptionGuilds);
         document.addEventListener('DOMContentLoaded', () => loadWalletBalance());
-        document.addEventListener('DOMContentLoaded', loadPremiumOfferDeadline);
         renderPremiumOfferLanguage(localStorage.getItem('ys-bot-language') || 'ar');
         window.addEventListener('storage', (event) => { if (event.key === 'discord_token') { loadSubscriptionGuilds(); loadWalletBalance(); } });
 
-        renderPlanButton('basic', '#paypal-button-basic', 'blue');
-        renderPlanButton('vip', '#paypal-button-vip', 'gold');
+        async function loadPlanAvailability() {
+            try {
+                const response = await fetch('/api/subscriptions/availability', { cache: 'no-store' });
+                if (!response.ok) return;
+                const availability = await response.json();
+                if (availability.paused !== false) return;
+                document.getElementById('plans-paused-notice').hidden = true;
+                document.querySelectorAll('.plan-paused-label').forEach(label => { label.hidden = true; });
+                for (const id of ['wallet-buy-basic', 'wallet-buy-vip', 'premium-offer-button']) {
+                    const button = document.getElementById(id);
+                    button.hidden = false;
+                    button.disabled = false;
+                }
+                document.getElementById('premium-offer-countdown').hidden = false;
+                renderPlanButton('basic', '#paypal-button-basic', 'blue');
+                renderPlanButton('vip', '#paypal-button-vip', 'gold');
+                loadPremiumOfferDeadline();
+            } catch {
+                // Keep new subscriptions paused until availability is confirmed.
+            }
+        }
+        loadPlanAvailability();
     </script>
 
     <script>
@@ -3334,6 +3367,13 @@ html[data-theme="light"] .winter-flake { background-color: #8ac7df; }
         document.body.append(menuOverlay, siteMenu, siteMobileFooter);
         const menuSettingsShortcut = document.getElementById('menu-settings-shortcut');
         const profileShortcut = document.getElementById('profile-shortcut');
+        const newsToggle = document.getElementById('ys-news-toggle');
+        const newsPanel = document.getElementById('ys-news-panel');
+        newsToggle.addEventListener('click', () => {
+            const open = newsToggle.getAttribute('aria-expanded') === 'true';
+            newsToggle.setAttribute('aria-expanded', String(!open));
+            newsPanel.hidden = open;
+        });
         const importantNoticeToggle = document.getElementById('important-notice-toggle');
         const importantNoticePanel = document.getElementById('important-notice-panel');
         siteMenu.querySelectorAll('.site-menu-links > *').forEach((item, index) => {

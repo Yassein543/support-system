@@ -415,7 +415,19 @@ app.post('/api/wallet/capture-topup', async (req, res) => {
     }
 });
 
-app.post('/api/subscriptions/purchase-with-wallet', async (req, res) => {
+const { paidPlansPaused } = require('./plan-availability.json');
+app.get('/api/subscriptions/availability', (req, res) => {
+    res.set('Cache-Control', 'no-store').json({ paused: paidPlansPaused });
+});
+function requireAvailablePlans(req, res, next) {
+    if (paidPlansPaused) return res.status(503).json({
+        code: 'PLANS_PAUSED',
+        error: 'الاشتراكات متوقفة مؤقتًا حتى إصلاح مشكلة الدفع.'
+    });
+    return next();
+}
+
+app.post('/api/subscriptions/purchase-with-wallet', requireAvailablePlans, async (req, res) => {
     const plan = req.body?.plan === 'VIP' ? 'VIP' : req.body?.plan === 'Basic' ? 'Basic' : '';
     const period = req.body?.period === 'yearly' ? 'yearly' : req.body?.period === 'monthly' ? 'monthly' : '';
     const guildId = String(req.body?.guildId || '');
@@ -451,7 +463,7 @@ app.get('/api/subscriptions/premium-offer', (req, res) => {
     });
 });
 
-app.post('/api/subscriptions/premium-offer', async (req, res) => {
+app.post('/api/subscriptions/premium-offer', requireAvailablePlans, async (req, res) => {
     const guildId = String(req.body?.guildId || '');
     const user = await getManageableDiscordGuild(req, res, guildId);
     if (!user) return;
@@ -515,7 +527,7 @@ app.post('/api/subscriptions/cancel', async (req, res) => {
     }
 });
 
-app.post('/api/subscriptions/create-order', async (req, res) => {
+app.post('/api/subscriptions/create-order', requireAvailablePlans, async (req, res) => {
     const plan = req.body?.plan === 'VIP' ? 'VIP' : req.body?.plan === 'Basic' ? 'Basic' : '';
     const period = req.body?.period === 'yearly' ? 'yearly' : req.body?.period === 'monthly' ? 'monthly' : '';
     const guildId = String(req.body?.guildId || '');

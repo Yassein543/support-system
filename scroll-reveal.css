@@ -2810,4 +2810,14 @@ html[data-theme="light"] .showcase-window { background: #f1f7fa; border-color: #
 html[data-theme="light"] .showcase-window-title strong { color: #163044; }
 html[data-theme="light"] .showcase-option, html[data-theme="light"] .showcase-tabs button { background: #e4eff4; color: #163044; border-color: #b7cbd7; }
 html[data-theme="light"] .showcase-option-value { color: #176d61; }
+/* Plan availability and site news */
+.ys-news-panel time { display: block; color: #9db4c5; font-size: .75rem; margin-bottom: 7px; }
+.ys-news-panel p { line-height: 1.7; }
+.ys-news-panel .ys-news-apology { margin-top: 8px; font-weight: 700; color: #b4eadc; }
+.plans-paused-notice { display: flex; align-items: flex-start; gap: 12px; margin: 0 0 16px; padding: 15px 18px; border: 1px solid #785e32; border-radius: 14px; background: linear-gradient(110deg,#2a251b,#172433); color: #ffe2a1; text-align: start; }
+.plans-paused-notice svg { flex: 0 0 23px; width: 23px; height: 23px; }
+.plans-paused-notice p { margin: 4px 0 0; color: #d6c9ad; font-size: .9rem; line-height: 1.65; }
+.plan-paused-label { display: inline-flex; align-items: center; justify-content: center; padding: 9px 13px; border: 1px solid #785e32; border-radius: 9px; color: #ffe2a1; background: #302719; font-weight: 700; }
+.wallet-buy-button[hidden], .premium-claim-button[hidden], .premium-offer-countdown[hidden], .plans-paused-notice[hidden] { display: none !important; }
+.plan-paused-label[hidden] { display: none !important; }
 /* END YS HOME EXPERIENCE */
