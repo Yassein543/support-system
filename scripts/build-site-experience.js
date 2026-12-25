@@ -8,7 +8,8 @@ const start = '/* BEGIN YS HOME EXPERIENCE */';
 const end = '/* END YS HOME EXPERIENCE */';
 const bundles = [
     ['site-experience.css', 'scroll-reveal.css'],
-    ['site-experience.js', 'scroll-reveal.js']
+    ['site-experience.js', 'scroll-reveal.js'],
+    ['dashboard-experience.css', 'refresh.css']
 ];
 let stale = false;
 for (const [sourceName, targetName] of bundles) {
