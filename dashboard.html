@@ -1352,6 +1352,7 @@
         }
         const extraBooleanKeys = new Set([
             'commandDeleteAfterUse', 'antiSpamIgnoreAdmins', 'antiLinksBlockInvites', 'antiLinksBlockExternal', 'reportEnabled', 'starboardEnabled', 'countingEnabled',
+            'phishingGuardEnabled',
             'featurePingEnabled', 'featureServerInfoEnabled', 'featureUserInfoEnabled', 'featureAvatarEnabled', 'featureServerIconEnabled', 'featureMemberCountEnabled', 'featureRoleInfoEnabled', 'featureChannelInfoEnabled', 'featureBotInfoEnabled', 'featureQuoteEnabled', 'featureChooseEnabled', 'featureRollEnabled', 'featureCoinflipEnabled', 'featureNicknameEnabled', 'featureAnnounceEnabled', 'featureSayEnabled', 'featureLockEnabled', 'featureUnlockEnabled', 'featureSlowmodeEnabled', 'featureRoleListEnabled',
             'autoReactionEnabled','mediaOnlyEnabled','keywordAlertEnabled','stickyMessageEnabled','autoPublishEnabled','voiceLogEnabled','selfRolesEnabled','afkEnabled','birthdayEnabled','remindersEnabled','confessionsEnabled','tempRoleEnabled','topicCommandEnabled','moveCommandEnabled','roleColorCommandEnabled','timestampCommandEnabled','eightBallEnabled','randomRangeEnabled','reverseTextEnabled','mockTextEnabled',
             'capsFilterEnabled', 'duplicateFilterEnabled', 'mentionSpamEnabled', 'blockedWordsEnabled', 'logDeletedMessages',
@@ -2661,20 +2662,14 @@
         }
 
         function readAdvancedSettings() {
-const values = Object.fromEntries([...document.querySelectorAll('[data-advanced-setting]')].map((control) => {
-  const key = control.dataset.advancedSetting;
-  let value;
-  if (key === 'phishingGuardEnabled') {
-    value = control.type === 'checkbox' ? control.checked : (control.value === 'true');
-  } else if (extraBooleanKeys.has(key)) {
-    value = control.checked;
-  } else if (extraNumberLimits[key]) value = Number(control.value);
-  else value = control.value.trim();
-  return [key, value];
-}));
-
-
-                else if (extraNumberLimits[key]) value = Number(control.value);
+            const values = Object.fromEntries([...document.querySelectorAll('[data-advanced-setting]')].map((control) => {
+                const key = control.dataset.advancedSetting;
+                let value;
+                if (extraBooleanKeys.has(key)) {
+                    value = control.type === 'checkbox'
+                        ? control.checked
+                        : /^(true|1|on|yes)$/i.test(String(control.value || '').trim());
+                } else if (extraNumberLimits[key]) value = Number(control.value);
                 else value = control.value.trim();
                 return [key, value];
             }));

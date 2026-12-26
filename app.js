@@ -871,9 +871,21 @@ app.put('/api/guild-settings/:guildId', async (req, res) => {
     if (typeof req.body?.antiSpam !== 'boolean' || typeof req.body?.antiLinks !== 'boolean') {
         return res.status(400).json({ error: 'إعدادات الحماية غير مكتملة' });
     }
+    const advancedInput = req.body?.advancedSettings && typeof req.body.advancedSettings === 'object'
+        ? { ...req.body.advancedSettings }
+        : {};
+    for (const [key, definition] of Object.entries(EXTRA_SETTING_SCHEMA)) {
+        if (definition.type !== 'boolean' || !(key in advancedInput)) continue;
+        const entry = advancedInput[key];
+        if (typeof entry === 'boolean') continue;
+        if (typeof entry === 'string' && /^(true|1|on|yes)$/i.test(entry.trim())) advancedInput[key] = true;
+        else if (typeof entry === 'string' && /^(false|0|off|no)$/i.test(entry.trim())) advancedInput[key] = false;
+        else if (entry === 1) advancedInput[key] = true;
+        else if (entry === 0) advancedInput[key] = false;
+    }
     let advancedSettings;
     try {
-        advancedSettings = validateExtraSettings(req.body?.advancedSettings || {});
+        advancedSettings = validateExtraSettings(advancedInput);
     } catch (error) {
         return res.status(400).json({ error: 'يوجد إعداد إضافي غير صالح: ' + error.message });
     }

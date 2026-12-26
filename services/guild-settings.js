@@ -422,16 +422,17 @@ async function getGuildSettings(guildId) {
 function validateExtraSettings(value) {
     if (!value || typeof value !== 'object' || Array.isArray(value)) throw new Error('Invalid advanced settings.');
     const clean = { ...EXTRA_DEFAULTS };
-    for (const [key, entry] of Object.entries(value)) {
+    for (const [key, rawEntry] of Object.entries(value)) {
+        let entry = rawEntry;
         const definition = EXTRA_SETTING_SCHEMA[key];
         if (!definition) throw new Error(`Unknown setting: ${key}`);
 if (definition.type === 'boolean') {
-  if (entry === 'true') entry = true;
-  if (entry === 'false') entry = false;
+  if (typeof entry === 'string') entry = entry.trim().toLowerCase();
+  if (['true', '1', 'on', 'yes', true, 1].includes(entry)) entry = true;
+  else if (['false', '0', 'off', 'no', false, 0].includes(entry)) entry = false;
   if (typeof entry !== 'boolean') throw new Error(`Invalid boolean setting: ${key}`);
   clean[key] = entry;
-  
-            clean[key] = entry;
+
         } else if (definition.type === 'number') {
             const number = Number(entry);
             if (!Number.isInteger(number) || number < definition.min || number > definition.max) throw new Error(`Invalid number setting: ${key}`);
