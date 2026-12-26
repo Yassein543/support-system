@@ -2661,10 +2661,19 @@
         }
 
         function readAdvancedSettings() {
-            const values = Object.fromEntries([...document.querySelectorAll('[data-advanced-setting]')].map((control) => {
-                const key = control.dataset.advancedSetting;
-                let value;
-                if (extraBooleanKeys.has(key)) value = control.checked;
+const values = Object.fromEntries([...document.querySelectorAll('[data-advanced-setting]')].map((control) => {
+  const key = control.dataset.advancedSetting;
+  let value;
+  if (key === 'phishingGuardEnabled') {
+    value = control.type === 'checkbox' ? control.checked : (control.value === 'true');
+  } else if (extraBooleanKeys.has(key)) {
+    value = control.checked;
+  } else if (extraNumberLimits[key]) value = Number(control.value);
+  else value = control.value.trim();
+  return [key, value];
+}));
+
+
                 else if (extraNumberLimits[key]) value = Number(control.value);
                 else value = control.value.trim();
                 return [key, value];
