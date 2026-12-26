@@ -2787,3 +2787,5 @@ html[data-theme="light"] .showcase-option-value { color: #176d61; }
 .plan-paused-label { display: inline-flex; align-items: center; justify-content: center; padding: 9px 13px; border: 1px solid #785e32; border-radius: 9px; color: #ffe2a1; background: #302719; font-weight: 700; }
 .wallet-buy-button[hidden], .premium-claim-button[hidden], .premium-offer-countdown[hidden], .plans-paused-notice[hidden] { display: none !important; }
 .plan-paused-label[hidden] { display: none !important; }
+
+.news-menu-link::after { content: '↗'; margin-inline-start: auto; color: #79dccc; font-size: .9rem; }

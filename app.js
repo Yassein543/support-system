@@ -61,7 +61,7 @@ const servePublicFile = express.static(__dirname, {
     }
 });
 const PUBLIC_FILES = new Set([
-    '/index.html', '/dashboard.html', '/ip-admin.html', '/privacy.html', '/terms.html', '/refunds.html', '/acceptable-use.html', '/cookies.html', '/wallet.html', '/emoji-pack.html', '/allocation.html', '/style.css', '/refresh.css', '/legal.css', '/button-effects.js', '/scroll-reveal.js', '/scroll-reveal.css', '/consent.js', '/ys-bot-avatar.svg',
+    '/index.html', '/news.html', '/dashboard.html', '/ip-admin.html', '/privacy.html', '/terms.html', '/refunds.html', '/acceptable-use.html', '/cookies.html', '/wallet.html', '/emoji-pack.html', '/allocation.html', '/style.css', '/refresh.css', '/legal.css', '/button-effects.js', '/scroll-reveal.js', '/scroll-reveal.css', '/consent.js', '/ys-bot-avatar.svg',
     '/images/dashboard-guides/protection.svg', '/images/dashboard-guides/activity.svg', '/images/dashboard-guides/verification.svg', '/images/dashboard-guides/backup.svg',
     '/emojis/ys-logo.svg', '/emojis/ys-check.svg', '/emojis/ys-error.svg', '/emojis/ys-warning.svg',
     '/emojis/ys-loading.svg', '/emojis/ys-lock.svg', '/emojis/ys-premium.svg', '/emojis/ys-online.svg'
@@ -76,6 +76,8 @@ app.use('/api/ys-lab', ysLabAccountRoutes);
 app.get('/', (req, res) => {
     res.sendFile(path.join(__dirname, 'index.html'));
 });
+
+app.get('/news', (req, res) => res.sendFile(path.join(__dirname, 'news.html')));
 
 app.get('/support', (req, res) => {
     res.sendFile(path.join(__dirname, 'index.html'));

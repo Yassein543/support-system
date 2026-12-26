@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0b1522">
+<title>مركز أخبار YS-Bot</title>
+<link rel="icon" href="/ys-bot-avatar.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800;900&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0a1420;--surface:#111f2d;--line:#283c4d;--text:#eef6fa;--muted:#a5b8c7;--accent:#65dfc9}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 12% 6%,#123c41 0,transparent 31%),linear-gradient(155deg,#0d1927,#09121e 65%);color:var(--text);font:400 16px/1.7 'Tajawal',system-ui,sans-serif}
+a{color:inherit;text-decoration:none}
+button,select{font:inherit}
+a:focus-visible,select:focus-visible{outline:2px solid var(--accent);outline-offset:4px}
+.shell{width:min(1160px,calc(100% - 40px));margin-inline:auto}
+.topbar{border-bottom:1px solid var(--line);background:rgba(10,21,33,.72)}
+.topbar-inner{min-height:74px;display:flex;align-items:center;justify-content:space-between;gap:16px}
+.brand{display:inline-flex;align-items:center;gap:10px;font-weight:900;font-size:1.22rem;white-space:nowrap}
+.brand img{width:40px;height:40px;border-radius:12px;border:1px solid #28574f}
+.top-links{display:flex;align-items:center;gap:16px;color:var(--muted);font-size:.92rem;font-weight:700}
+.top-links a:hover,.text-link:hover{color:var(--accent)}
+.lang{border:1px solid var(--line);border-radius:9px;background:#142536;color:var(--text);padding:7px 9px;max-width:120px}
+.hero{position:relative;isolation:isolate;overflow:hidden;margin-block:28px 34px;padding:clamp(25px,5vw,58px);border:1px solid #2a4653;border-radius:24px;background:linear-gradient(120deg,#12353b,#142536 58%,#10202e)}
+.hero:before,.hero:after{position:absolute;z-index:-1;content:'';border:1px solid rgba(101,223,201,.12);border-radius:50%;pointer-events:none}
+.hero:before{width:340px;height:340px;inset-inline-end:-80px;top:-180px;box-shadow:0 0 0 36px rgba(101,223,201,.025),0 0 0 72px rgba(101,223,201,.025)}
+.hero:after{width:190px;height:190px;inset-inline-end:-10px;top:-105px}
+.eyebrow{display:inline-flex;align-items:center;gap:8px;color:var(--accent);font:800 .77rem/1.5 'Tajawal',sans-serif;letter-spacing:.04em}
+.eyebrow i{width:8px;height:8px;border-radius:50%;background:var(--accent);box-shadow:0 0 12px #65dfc980}
+h1,h2,h3,p{margin:0}
+h1{font-size:clamp(2rem,5vw,3.8rem);line-height:1.25;letter-spacing:-.035em;margin:10px 0}
+.hero p{max-width:650px;color:var(--muted);font-size:clamp(1rem,2vw,1.17rem)}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) 250px;gap:22px;align-items:start;padding-bottom:44px}
+.section-heading{display:flex;align-items:center;gap:10px;margin-bottom:14px}
+.section-heading h2,.side h2{font-size:1.22rem}
+.section-heading:after{content:'';height:1px;background:var(--line);flex:1}
+.article{overflow:hidden;border:1px solid var(--line);border-radius:20px;background:var(--surface);box-shadow:0 12px 35px #0002}
+.cover{position:relative;overflow:hidden;height:clamp(155px,24vw,245px);background:radial-gradient(ellipse at 50% 50%,#1c514e,#142a39 57%,#102231);border-bottom:1px solid var(--line)}
+.cover svg{width:100%;height:100%;display:block}
+.article-body{padding:clamp(18px,3vw,32px)}
+.meta{display:flex;flex-wrap:wrap;align-items:center;gap:10px;color:var(--muted);font-size:.84rem}
+.tag{padding:4px 10px;border:1px solid #765f36;border-radius:999px;background:#30291e;color:#ffe1a2;font-weight:700}
+.article h2{font-size:clamp(1.45rem,3.2vw,2.15rem);line-height:1.35;margin:14px 0 12px}
+.article p{color:#c3d0da;line-height:1.9;margin:0 0 12px}
+.article .apology{color:var(--accent);font-weight:700}
+.article-actions{display:flex;flex-wrap:wrap;gap:9px;border-top:1px solid var(--line);padding-top:16px;margin-top:19px}
+.action{display:inline-flex;align-items:center;justify-content:center;min-height:42px;padding:9px 15px;border:1px solid #355365;border-radius:10px;background:#172b3b;font-weight:700;font-size:.92rem}
+.action:hover{border-color:var(--accent);color:var(--accent)}
+.side{display:grid;gap:12px}
+.side-card{border:1px solid var(--line);border-radius:15px;background:var(--surface);padding:17px}
+.side-card h2{margin-bottom:12px}
+.side-row{display:flex;align-items:center;gap:9px;color:var(--muted);font-size:.91rem}
+.status-dot{width:9px;height:9px;flex:none;border-radius:50%;background:#e8b95d;box-shadow:0 0 10px #e8b95d65}
+.side-card p{color:var(--muted);font-size:.9rem;line-height:1.7;margin-top:8px}
+.text-link{display:inline-block;color:var(--accent);font-weight:700;margin-top:9px;font-size:.92rem}
+footer{border-top:1px solid var(--line);color:var(--muted);font-size:.85rem;padding:20px 0}
+@media(max-width:760px){.layout{grid-template-columns:minmax(0,1fr)}.side{grid-template-columns:repeat(2,minmax(0,1fr))}.top-links .desktop-link{display:none}.hero{margin-block:18px 24px}}
+@media(max-width:440px){.shell{width:calc(100% - 24px)}.topbar-inner{min-height:60px}.side{grid-template-columns:1fr}.brand img{width:34px;height:34px}.top-links{gap:7px}.lang{max-width:96px}}
+@media(prefers-reduced-motion:no-preference){a{transition:color .15s,border-color .15s}}
+</style>
+</head>
+<body>
+<header class="topbar"><div class="shell topbar-inner">
+<a class="brand" href="/"><img src="/ys-bot-avatar.svg" alt=""><span>YS-Bot</span></a>
+<nav class="top-links" aria-label="التنقل">
+<a class="desktop-link" href="/" data-ui="home">الرئيسية</a>
+<a class="desktop-link" href="/#pricing" data-ui="plans">الباقات</a>
+<select id="news-language" class="lang" aria-label="اللغة">
+<option value="ar">العربية</option><option value="en">English</option><option value="fr">Français</option><option value="es">Español</option><option value="de">Deutsch</option><option value="pt">Português</option><option value="ko">한국어</option><option value="ja">日本語</option>
+</select>
+</nav>
+</div></header>
+<main class="shell">
+<section class="hero" aria-labelledby="page-title">
+<span class="eyebrow"><i></i> YS-BOT NEWSROOM</span>
+<h1 id="page-title" data-ui="title">مركز أخبار YS-Bot</h1>
+<p data-ui="intro">آخر أخبار المشروع وإعلانات الخدمة والتحديثات، في مكان واحد.</p>
+</section>
+<div class="layout">
+<section aria-labelledby="latest-title">
+<div class="section-heading"><h2 id="latest-title" data-ui="latest">آخر الأخبار</h2></div>
+<article class="article" id="plans-closed">
+<div class="cover" aria-hidden="true">
+<svg viewBox="0 0 720 230" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid slice">
+<defs><linearGradient id="card" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#224e55"/><stop offset="1" stop-color="#122a38"/></linearGradient><linearGradient id="edge"><stop stop-color="#6be4cc"/><stop offset="1" stop-color="#3b8c92"/></linearGradient><pattern id="grid" width="24" height="24" patternUnits="userSpaceOnUse"><path d="M24 0H0V24" fill="none" stroke="#73dcc8" stroke-opacity=".11"/></pattern></defs>
+<rect width="720" height="230" fill="url(#grid)"/>
+<g fill="none" stroke="#68d9c6" stroke-opacity=".17"><circle cx="360" cy="115" r="98"/><circle cx="360" cy="115" r="132"/><circle cx="360" cy="115" r="168"/></g>
+<g transform="translate(222 37) rotate(-5 130 75)">
+<rect x="0" y="0" width="260" height="150" rx="18" fill="url(#card)" stroke="url(#edge)" stroke-width="2"/>
+<path d="M0 39h260" stroke="#5dada9" stroke-width="12" opacity=".36"/>
+<rect x="22" y="66" width="36" height="26" rx="6" fill="#427873" stroke="#8ce0c8"/>
+<path d="M23 117h65m9 0h31m10 0h39" stroke="#78b6b2" stroke-width="5" stroke-linecap="round"/>
+</g>
+<g transform="translate(439 107)"><rect width="66" height="66" rx="19" fill="#203b43" stroke="#efc575" stroke-width="2"/><path d="M24 31v-8a9 9 0 0 1 18 0v8m-19 0h20v19H23z" fill="none" stroke="#ffe2a2" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></g>
+<g fill="#70e0c9"><circle cx="173" cy="72" r="3"/><circle cx="542" cy="62" r="3"/><circle cx="562" cy="158" r="2"/></g>
+</svg>
+</div>
+<div class="article-body">
+<div class="meta"><span class="tag" data-ui="service">إعلان خدمة</span><time datetime="2026-12-25" data-news="date">25 ديسمبر 2026</time></div>
+<h2 data-news="headline">جميع الباقات المدفوعة مغلقة مؤقتًا 🔒</h2>
+<p data-news="message">أهلًا بالجميع، أوقفنا الاشتراكات المدفوعة مؤقتًا بسبب مشكلة برمجية في معالجة الدفع قد تؤخر وصول الأموال إلينا. نعمل على إصلاحها وسنعلن عن إعادة فتح الباقات فور جاهزيتها. البوت والخطة المجانية ما زالا متاحين.</p>
+<p class="apology" data-news="apology">نعتذر عن أي إزعاج، وشكرًا لصبركم وتفهّمكم.</p>
+<div class="article-actions"><a class="action" href="/#pricing" data-ui="viewPlans">عرض الباقات</a><a class="action" href="/support" data-ui="support">مركز الدعم</a></div>
+</div>
+</article>
+</section>
+<aside class="side" aria-label="معلومات الأخبار">
+<section class="side-card"><h2 data-ui="statusTitle">حالة الاشتراكات</h2><div class="side-row"><span class="status-dot"></span><strong data-ui="paused">إيقاف مؤقت</strong></div><p data-ui="statusText">الاشتراكات المدفوعة متوقفة مؤقتًا. الخطة المجانية متاحة.</p></section>
+<section class="side-card"><h2 data-ui="helpTitle">تحتاج مساعدة؟</h2><p data-ui="helpText">إذا كانت لديك معاملة سابقة، يمكنك التواصل مع فريق الدعم.</p><a class="text-link" href="/support" data-ui="contact">تواصل مع الدعم</a></section>
+</aside>
+</div>
+</main>
+<footer><div class="shell">YS-Bot</div></footer>
+<script>
+const newsTranslations = {
+  "ar": [
+    "أخبار YS-Bot",
+    "25 ديسمبر 2026",
+    "جميع الباقات المدفوعة مغلقة مؤقتًا 🔒",
+    "أهلًا بالجميع، أوقفنا الاشتراكات المدفوعة مؤقتًا بسبب مشكلة برمجية في معالجة الدفع قد تؤخر وصول الأموال إلينا. نعمل على إصلاحها وسنعلن عن إعادة فتح الباقات فور جاهزيتها. البوت والخطة المجانية ما زالا متاحين.",
+    "نعتذر عن أي إزعاج، وشكرًا لصبركم وتفهّمكم.",
+    "الاشتراكات الجديدة متوقفة مؤقتًا حتى إصلاح مشكلة الدفع. الخطة المجانية متاحة.",
+    "مغلق مؤقتًا"
+  ],
+  "en": [
+    "YS-Bot News",
+    "December 25, 2026",
+    "All paid plans are temporarily closed 🔒",
+    "Hello everyone. We have paused paid subscriptions due to a technical issue with payment processing that may delay funds reaching us. We are working on a fix and will announce when plans reopen. The bot and free plan remain available.",
+    "We apologize for the inconvenience. Thank you for your patience and understanding.",
+    "New paid subscriptions are paused while we resolve a payment issue. The free plan remains available.",
+    "Temporarily closed"
+  ],
+  "fr": [
+    "Actualités YS-Bot",
+    "25 décembre 2026",
+    "Tous les forfaits payants sont temporairement fermés 🔒",
+    "Bonjour à tous. Nous avons suspendu les abonnements payants en raison d’un problème technique de traitement des paiements qui peut retarder la réception des fonds. Nous travaillons à sa résolution et annoncerons la réouverture. Le bot et le forfait gratuit restent disponibles.",
+    "Nous sommes désolés pour la gêne occasionnée et vous remercions de votre patience.",
+    "Les nouveaux abonnements payants sont suspendus pendant la résolution du problème de paiement. Le forfait gratuit reste disponible.",
+    "Fermé temporairement"
+  ],
+  "es": [
+    "Noticias de YS-Bot",
+    "25 de diciembre de 2026",
+    "Todos los planes de pago están cerrados temporalmente 🔒",
+    "Hola a todos. Hemos pausado las suscripciones de pago por un problema técnico de procesamiento que podría retrasar la recepción de fondos. Estamos trabajando para solucionarlo y anunciaremos la reapertura. El bot y el plan gratuito siguen disponibles.",
+    "Disculpen las molestias y gracias por su paciencia y comprensión.",
+    "Las nuevas suscripciones de pago están pausadas mientras resolvemos el problema. El plan gratuito sigue disponible.",
+    "Cerrado temporalmente"
+  ],
+  "de": [
+    "YS-Bot Neuigkeiten",
+    "25. Dezember 2026",
+    "Alle kostenpflichtigen Pläne sind vorübergehend geschlossen 🔒",
+    "Hallo zusammen. Wir haben kostenpflichtige Abonnements wegen eines technischen Problems bei der Zahlungsabwicklung pausiert, das den Geldeingang verzögern kann. Wir arbeiten an einer Lösung und informieren über die Wiedereröffnung. Bot und Gratisplan bleiben verfügbar.",
+    "Entschuldigt die Unannehmlichkeiten und danke für eure Geduld.",
+    "Neue kostenpflichtige Abonnements sind bis zur Behebung des Zahlungsproblems pausiert. Der Gratisplan bleibt verfügbar.",
+    "Vorübergehend geschlossen"
+  ],
+  "pt": [
+    "Notícias YS-Bot",
+    "25 de dezembro de 2026",
+    "Todos os planos pagos estão temporariamente fechados 🔒",
+    "Olá a todos. Pausamos as assinaturas pagas devido a um problema técnico no processamento de pagamentos que pode atrasar o recebimento de fundos. Estamos trabalhando na correção e anunciaremos a reabertura. O bot e o plano gratuito continuam disponíveis.",
+    "Pedimos desculpas pelo transtorno e agradecemos a compreensão.",
+    "Novas assinaturas pagas estão pausadas enquanto resolvemos o problema. O plano gratuito continua disponível.",
+    "Fechado temporariamente"
+  ],
+  "ko": [
+    "YS-Bot 소식",
+    "2026년 12월 25일",
+    "모든 유료 요금제가 일시 중단되었습니다 🔒",
+    "안녕하세요. 결제 처리 문제로 자금 수령이 지연될 수 있어 유료 구독을 일시 중단했습니다. 문제를 해결 중이며 재개 시 안내하겠습니다. 봇과 무료 요금제는 계속 이용할 수 있습니다.",
+    "불편을 드려 죄송합니다. 기다려 주셔서 감사합니다.",
+    "결제 문제가 해결될 때까지 신규 유료 구독이 중단됩니다. 무료 요금제는 이용할 수 있습니다.",
+    "일시 중단"
+  ],
+  "ja": [
+    "YS-Bot ニュース",
+    "2026年12月25日",
+    "すべての有料プランを一時停止しています 🔒",
+    "皆さま、こんにちは。入金の遅延につながる可能性がある決済処理の不具合により、有料プランの新規受付を一時停止しました。修正を進めており、再開時にお知らせします。ボットと無料プランは引き続き利用できます。",
+    "ご不便をおかけして申し訳ありません。ご理解とご協力に感謝します。",
+    "決済の問題が解決するまで新規の有料契約を一時停止しています。無料プランは利用できます。",
+    "一時停止中"
+  ]
+};
+const ui = {
+ar: ['الرئيسية','الباقات','مركز أخبار YS-Bot','آخر أخبار المشروع وإعلانات الخدمة والتحديثات، في مكان واحد.','آخر الأخبار','إعلان خدمة','عرض الباقات','مركز الدعم','حالة الاشتراكات','إيقاف مؤقت','الاشتراكات المدفوعة متوقفة مؤقتًا. الخطة المجانية متاحة.','تحتاج مساعدة؟','إذا كانت لديك معاملة سابقة، يمكنك التواصل مع فريق الدعم.','تواصل مع الدعم','اللغة'],
+en: ['Home','Plans','YS-Bot Newsroom','Project news, service announcements and updates in one place.','Latest news','Service announcement','View plans','Support center','Subscription status','Temporarily paused','Paid subscriptions are paused. The free plan remains available.','Need help?','For a previous transaction, contact our support team.','Contact support','Language'],
+fr: ['Accueil','Forfaits','Actualités YS-Bot','Actualités du projet, annonces de service et mises à jour au même endroit.','Dernières nouvelles','Annonce de service','Voir les forfaits','Assistance','État des abonnements','Suspendu temporairement','Les abonnements payants sont suspendus. Le forfait gratuit reste disponible.','Besoin d’aide ?','Pour une transaction précédente, contactez notre équipe.','Contacter l’assistance','Langue'],
+es: ['Inicio','Planes','Noticias de YS-Bot','Noticias del proyecto, anuncios de servicio y novedades.','Últimas noticias','Anuncio de servicio','Ver planes','Soporte','Estado de suscripciones','Pausa temporal','Las suscripciones de pago están pausadas. El plan gratuito sigue disponible.','¿Necesitas ayuda?','Para una transacción anterior, contacta con soporte.','Contactar soporte','Idioma'],
+de: ['Startseite','Pläne','YS-Bot Nachrichten','Projektneuigkeiten, Dienstmeldungen und Updates an einem Ort.','Aktuelle Nachrichten','Dienstmeldung','Pläne ansehen','Support','Abo-Status','Vorübergehend pausiert','Kostenpflichtige Abos sind pausiert. Der Gratisplan bleibt verfügbar.','Brauchst du Hilfe?','Bei einer früheren Transaktion hilft unser Support.','Support kontaktieren','Sprache'],
+pt: ['Início','Planos','Notícias YS-Bot','Notícias do projeto, anúncios de serviço e atualizações.','Últimas notícias','Aviso de serviço','Ver planos','Suporte','Status das assinaturas','Pausado temporariamente','Assinaturas pagas estão pausadas. O plano gratuito continua disponível.','Precisa de ajuda?','Para uma transação anterior, fale com o suporte.','Falar com suporte','Idioma'],
+ko: ['홈','요금제','YS-Bot 뉴스','프로젝트 소식과 서비스 공지, 업데이트를 확인하세요.','최신 소식','서비스 공지','요금제 보기','지원 센터','구독 상태','일시 중단','유료 구독은 일시 중단되었습니다. 무료 요금제는 이용할 수 있습니다.','도움이 필요하신가요?','이전 거래는 지원팀에 문의하세요.','지원 문의','언어'],
+ja: ['ホーム','プラン','YS-Bot ニュース','プロジェクトのニュース、サービスのお知らせ、更新情報。','最新ニュース','サービスのお知らせ','プランを見る','サポート','サブスクリプションの状態','一時停止','有料契約は一時停止中です。無料プランは利用できます。','お困りですか？','以前の取引についてはサポートにお問い合わせください。','サポートに連絡','言語']
+};
+const uiKeys=['home','plans','title','intro','latest','service','viewPlans','support','statusTitle','paused','statusText','helpTitle','helpText','contact','language'];
+const select=document.getElementById('news-language');
+function setNewsLanguage(lang){
+ if(!ui[lang]||!newsTranslations[lang])lang='ar';
+ document.documentElement.lang=lang;document.documentElement.dir=lang==='ar'?'rtl':'ltr';
+ document.querySelectorAll('[data-ui]').forEach(el=>{const i=uiKeys.indexOf(el.dataset.ui);if(i>=0)el.textContent=ui[lang][i];});
+ const copy=newsTranslations[lang];
+ for(const [key,index] of Object.entries({date:1,headline:2,message:3,apology:4})){document.querySelector('[data-news="'+key+'"]').textContent=copy[index];}
+ select.value=lang;select.setAttribute('aria-label',ui[lang][14]);document.title=ui[lang][2];
+ try{localStorage.setItem('ys-bot-language',lang);}catch{}
+}
+let saved='ar';try{saved=localStorage.getItem('ys-bot-language')||'ar';}catch{}
+setNewsLanguage(saved);select.addEventListener('change',()=>setNewsLanguage(select.value));
+</script>
+</body>
+</html>

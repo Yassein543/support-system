@@ -1346,8 +1346,8 @@
         }
     </style>
     <link rel="stylesheet" href="/refresh.css?v=professional-1">
-    <link rel="stylesheet" href="/scroll-reveal.css?v=experience-3">
-    <script src="/scroll-reveal.js?v=experience-3" defer></script>
+    <link rel="stylesheet" href="/scroll-reveal.css?v=experience-4">
+    <script src="/scroll-reveal.js?v=experience-4" defer></script>
     <style>
 .winter-landscape {
     position: absolute;
@@ -1523,16 +1523,10 @@ html[data-theme="light"] .winter-flake { background-color: #8ac7df; }
                 <h3 class="menu-section-heading" data-i18n="menuGroupAccount">الحساب</h3>
                 <a class="site-menu-link" href="https://www.paypal.com/myaccount/activities/" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h9l4 4v14H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Z"/><path d="M14 3v5h5M8 12h8M8 16h5"/></svg><span data-i18n="billingHistory">الفواتير والمعاملات</span></a>
                 <h3 class="menu-section-heading" data-i18n="menuGroupHelp">الدعم والمعلومات</h3>
-                <button class="site-menu-link news-menu-toggle" id="ys-news-toggle" type="button" aria-expanded="false" aria-controls="ys-news-panel">
+                <a class="site-menu-link news-menu-link" href="/news">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="15" rx="2"/><path d="M7 9h5v5H7zM15 9h3m-3 4h3M7 17h11"/></svg>
                     <span data-i18n="newsMenuTitle">أخبار YS-Bot</span>
-                </button>
-                <section class="important-notice-panel ys-news-panel" id="ys-news-panel" aria-labelledby="ys-news-heading" hidden>
-                    <time datetime="2026-12-25" data-i18n="plansNewsDate">25 ديسمبر 2026</time>
-                    <h3 id="ys-news-heading" data-i18n="plansNewsTitle">جميع الباقات المدفوعة مغلقة مؤقتًا 🔒</h3>
-                    <p data-i18n="plansNewsMessage">أهلًا بالجميع، أوقفنا الاشتراكات المدفوعة مؤقتًا بسبب مشكلة برمجية في معالجة الدفع قد تؤخر وصول الأموال إلينا. نعمل على إصلاحها وسنعلن عن إعادة فتح الباقات فور جاهزيتها. البوت والخطة المجانية ما زالا متاحين.</p>
-                    <p class="ys-news-apology" data-i18n="plansNewsApology">نعتذر عن أي إزعاج، وشكرًا لصبركم وتفهّمكم.</p>
-                </section>
+                </a>
                 <button class="site-menu-link" id="important-notice-toggle" type="button" aria-expanded="false" aria-controls="important-notice-panel"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 2.8 19a1.5 1.5 0 0 0 1.3 2.2h15.8a1.5 1.5 0 0 0 1.3-2.2L12 3Z"/><path d="M12 9v4m0 3h.01"/></svg><span data-i18n="importantNoticeTitle">تنويه هام</span></button>
                 <section class="important-notice-panel" id="important-notice-panel" aria-labelledby="important-notice-heading" hidden>
                     <h3 id="important-notice-heading" data-i18n="importantNoticeHeading">تنويه بخصوص الاشتراكات</h3>
@@ -3367,13 +3361,6 @@ html[data-theme="light"] .winter-flake { background-color: #8ac7df; }
         document.body.append(menuOverlay, siteMenu, siteMobileFooter);
         const menuSettingsShortcut = document.getElementById('menu-settings-shortcut');
         const profileShortcut = document.getElementById('profile-shortcut');
-        const newsToggle = document.getElementById('ys-news-toggle');
-        const newsPanel = document.getElementById('ys-news-panel');
-        newsToggle.addEventListener('click', () => {
-            const open = newsToggle.getAttribute('aria-expanded') === 'true';
-            newsToggle.setAttribute('aria-expanded', String(!open));
-            newsPanel.hidden = open;
-        });
         const importantNoticeToggle = document.getElementById('important-notice-toggle');
         const importantNoticePanel = document.getElementById('important-notice-panel');
         siteMenu.querySelectorAll('.site-menu-links > *').forEach((item, index) => {
