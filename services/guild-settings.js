@@ -425,8 +425,12 @@ function validateExtraSettings(value) {
     for (const [key, entry] of Object.entries(value)) {
         const definition = EXTRA_SETTING_SCHEMA[key];
         if (!definition) throw new Error(`Unknown setting: ${key}`);
-        if (definition.type === 'boolean') {
-            if (typeof entry !== 'boolean') throw new Error(`Invalid boolean setting: ${key}`);
+if (definition.type === 'boolean') {
+  if (entry === 'true') entry = true;
+  if (entry === 'false') entry = false;
+  if (typeof entry !== 'boolean') throw new Error(`Invalid boolean setting: ${key}`);
+  clean[key] = entry;
+  
             clean[key] = entry;
         } else if (definition.type === 'number') {
             const number = Number(entry);
