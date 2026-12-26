@@ -443,6 +443,13 @@
         if (experienceCopy[language]) newsKeys.forEach((key, index) => { experienceCopy[language][key] = values[index]; });
     });
 
+    const plansNewsLinks = {
+        ar: 'اعرف المزيد..', en: 'Learn more', fr: 'En savoir plus', es: 'Más información',
+        de: 'Mehr erfahren', pt: 'Saiba mais', ko: '더 알아보기', ja: '詳しく見る'
+    };
+    Object.entries(plansNewsLinks).forEach(([language, label]) => {
+        if (experienceCopy[language]) experienceCopy[language].plansNewsLink = label;
+    });
     // Merge the new copy into the translations object owned by index.html.
     if (typeof translations === 'object' && translations) {
         Object.keys(experienceCopy).forEach((language) => {
